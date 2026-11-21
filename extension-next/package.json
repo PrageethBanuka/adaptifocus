@@ -1,0 +1,30 @@
+{
+  "name": "adaptifocus-next",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "AdaptiFocus local-first extension (Phase 1)",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build",
+    "zip": "wxt zip",
+    "postinstall": "wxt prepare",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "golden": "cd ../backend && ${PYTHON:-python} scripts/gen_golden_vectors.py"
+  },
+  "dependencies": {
+    "idb": "8.0.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "eslint": "10.14.0",
+    "fake-indexeddb": "6.2.7",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.1",
+    "vite": "8.3.6",
+    "vitest": "5.1.0",
+    "wxt": "0.21.5"
+  }
+}
