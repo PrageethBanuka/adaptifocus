@@ -71,12 +71,8 @@ export function analyzeContext(input: ContextInputIn, cascadeScore?: number): Co
   // 2. Title signal
   const titleScore = cascadeScore ?? scoreTitleRegex(title);
   scores.push(titleScore);
-  // v2 skipped these reasons when the previous reason contained "AI" (its LLM path).
-  const aiHandled = reasons.at(-1)?.includes('AI') ?? false;
-  if (!aiHandled) {
-    if (titleScore > 0) reasons.push('Page title contains study-related keywords');
-    else if (titleScore < 0) reasons.push('Page title contains distraction-related keywords');
-  }
+  if (titleScore > 0) reasons.push('Page title contains study-related keywords');
+  else if (titleScore < 0) reasons.push('Page title contains distraction-related keywords');
 
   // 3. Title can flip the domain classification
   if (domainScore <= 0 && titleScore > 0) {
