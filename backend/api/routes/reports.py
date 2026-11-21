@@ -6,7 +6,6 @@ from collections import defaultdict
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from sqlalchemy import func
 
 from database.db import get_db
 from database.models import User, BrowsingEvent, Intervention, StudySession

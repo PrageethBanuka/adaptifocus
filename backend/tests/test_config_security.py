@@ -4,6 +4,16 @@ import importlib
 
 import pytest
 
+import config as config_module
+
+
+@pytest.fixture(autouse=True)
+def _restore_config(monkeypatch):
+    """Reload config with the original environment so later tests see normal settings."""
+    yield
+    monkeypatch.undo()
+    importlib.reload(config_module)
+
 
 def _load_config(monkeypatch, **values):
     for key in ("ENVIRONMENT", "DEV_MODE", "JWT_SECRET", "GOOGLE_CLIENT_ID", "ADMIN_KEY"):

@@ -1,7 +1,5 @@
 """Tests for the ML feature extraction pipeline."""
 
-import pytest
-from datetime import datetime
 
 from ml.feature_extractor import extract_features, features_to_vector, feature_names
 

@@ -4,7 +4,6 @@ import os
 
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from sqlalchemy.orm import DeclarativeBase
-from sqlalchemy import event
 
 # Use PostgreSQL in production, SQLite for local dev
 DATABASE_URL = os.getenv("DATABASE_URL", "")

@@ -1,0 +1,21 @@
+[project]
+name = "adaptifocus-backend"
+version = "2.1.0"
+requires-python = ">=3.12"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+extend-exclude = ["venv", "alembic/versions"]
+
+[tool.ruff.lint]
+# Start with the checks that catch real bugs (undefined names, unused imports, syntax);
+# widen the rule set as files are cleaned up.
+select = ["E9", "F"]
+
+[tool.ruff.lint.per-file-ignores]
+# Legacy dataset loader kept as a research baseline; not part of the product path.
+"ml/real_dataset_loader.py" = ["F841"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

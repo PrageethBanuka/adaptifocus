@@ -1,7 +1,6 @@
 """Admin analytics routes — aggregate data across all users."""
 
 from datetime import datetime, timedelta
-from collections import defaultdict
 
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession

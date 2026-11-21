@@ -1,65 +1,45 @@
-"""Test the context-aware classification — verifies YouTube override works."""
+"""Context-aware classification: the page title can override what the domain suggests."""
+
+import pytest
+
 from agents.context_agent import ContextAgent
 
 agent = ContextAgent()
 
-tests = [
-    {
-        "name": "YouTube cat video → DISTRACTION",
-        "data": {"current_domain": "youtube.com", "current_title": "Funny Cat Compilation 2024"},
-        "expect": "distraction",
-    },
-    {
-        "name": "YouTube MIT lecture → STUDY",
-        "data": {"current_domain": "youtube.com", "current_title": "MIT 6.006 Data Structures Algorithm Lecture 1"},
-        "expect": "study",
-    },
-    {
-        "name": "YouTube ML tutorial + topic → STUDY",
-        "data": {"current_domain": "youtube.com", "current_title": "Python Machine Learning Tutorial", "study_topic": "machine learning"},
-        "expect": "study",
-    },
-    {
-        "name": "YouTube homepage → DISTRACTION",
-        "data": {"current_domain": "youtube.com", "current_title": "YouTube"},
-        "expect": "distraction",
-    },
-    {
-        "name": "Google Scholar → STUDY",
-        "data": {"current_domain": "scholar.google.com", "current_title": "Research papers"},
-        "expect": "study",
-    },
-    {
-        "name": "Instagram → DISTRACTION",
-        "data": {"current_domain": "instagram.com", "current_title": "Instagram"},
-        "expect": "distraction",
-    },
-    {
-        "name": "Reddit + Python programming → STUDY or NEUTRAL",
-        "data": {"current_domain": "reddit.com", "current_title": "Understanding Python programming async await tutorial"},
-        "expect_not": "distraction",
-    },
-]
 
-passed, failed = 0, 0
-for t in tests:
-    r = agent.analyze(t["data"])
-    cls = r["classification"]
-    score = r["context_score"]
+@pytest.mark.parametrize(
+    ("domain", "title", "topic", "expected"),
+    [
+        ("youtube.com", "Funny Cat Compilation 2024", None, "distraction"),
+        ("youtube.com", "MIT 6.006 Data Structures Algorithm Lecture 1", None, "study"),
+        ("youtube.com", "Python Machine Learning Tutorial", "machine learning", "study"),
+        ("youtube.com", "YouTube", None, "neutral"),
+        ("youtube.com", "Chinese Remainder Theorem Introduction", None, "study"),
+        ("youtube.com", "Discrete Mathematics: Chinese Remainder Theorem", None, "study"),
+        ("youtube.com", "Number Theory - Chinese Remainder Theorem", None, "study"),
+        ("scholar.google.com", "Research papers", None, "study"),
+        ("instagram.com", "Instagram", None, "distraction"),
+        ("reddit.com", "Understanding Python programming async await tutorial", None, "study"),
+    ],
+)
+def test_title_aware_classification(domain, title, topic, expected):
+    result = agent.analyze({"current_domain": domain, "current_title": title, "study_topic": topic})
+    assert result.classification == expected
 
-    if "expect" in t:
-        ok = cls == t["expect"]
-    else:
-        ok = cls != t["expect_not"]
 
-    status = "✅ PASS" if ok else "❌ FAIL"
-    if not ok: failed += 1
-    else: passed += 1
+def test_distracting_title_not_rescued_by_study_trajectory():
+    result = agent.analyze({
+        "current_domain": "youtube.com",
+        "current_title": "Funny Cat Videos",
+        "recent_domains": ["github.com", "stackoverflow.com"],
+    })
+    assert result.classification == "distraction"
 
-    print(f"{status} {t['name']}")
-    print(f"       Got: {cls} (score: {score})")
-    for reason in r["reasons"]:
-        print(f"       - {reason}")
-    print()
 
-print(f"\nResults: {passed}/{passed+failed} passed")
+def test_unknown_page_follows_study_trajectory():
+    result = agent.analyze({
+        "current_domain": "example.org",
+        "current_title": "Welcome",
+        "recent_domains": ["github.com", "stackoverflow.com"],
+    })
+    assert result.classification == "study"

@@ -9,7 +9,6 @@ This agent analyzes browsing history to discover behavioral patterns like:
 
 from __future__ import annotations
 
-import json
 from collections import Counter, defaultdict
 from datetime import datetime
 from typing import Any, Dict, List, Optional

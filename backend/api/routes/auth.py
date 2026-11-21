@@ -14,7 +14,7 @@ from database.db import get_db
 from database.models import User
 from api.auth import verify_google_token, create_token, require_user
 from config import DEV_MODE
-from rate_limiter import limiter, RATE_AUTH, RATE_STANDARD
+from rate_limiter import limiter, RATE_AUTH
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 

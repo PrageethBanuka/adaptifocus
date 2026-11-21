@@ -2,19 +2,16 @@
 
 from datetime import datetime, timedelta
 from collections import defaultdict
-import json
 
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from sqlalchemy import func, delete
 
 from database.db import get_db
-from database.models import BrowsingEvent, Intervention, StudySession, UserPattern, User
+from database.models import BrowsingEvent, Intervention, UserPattern, User
 from api.models.schemas import FocusSummary, PatternResponse
 from api.auth import require_user
 from services.pattern_service import update_user_patterns
-from agents.pattern_agent import PatternAgent
 from cache import cache
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])

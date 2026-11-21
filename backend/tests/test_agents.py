@@ -1,6 +1,5 @@
 """Tests for the multi-agent system."""
 
-import pytest
 from agents.pattern_agent import PatternAgent
 from agents.context_agent import ContextAgent
 from agents.intervention_agent import InterventionAgent

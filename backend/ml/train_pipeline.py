@@ -12,17 +12,13 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import json
-import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import List, Dict, Tuple
 
-import numpy as np
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import classification_report, confusion_matrix
 
-from ml.feature_extractor import extract_features, features_to_vector, feature_names
 from ml.pattern_classifier import PatternClassifier
 
 
@@ -144,7 +140,7 @@ def train_and_evaluate(
     # Train
     classifier = PatternClassifier()
     train_metrics = classifier.train(X_train, y_train)
-    print(f"\n--- Training Metrics ---")
+    print("\n--- Training Metrics ---")
     print(f"Samples:      {train_metrics.get('samples', 0)}")
     print(f"Features:     {train_metrics.get('features', 0)}")
     print(f"CV Accuracy:  {train_metrics.get('accuracy_cv_mean', 0):.3f} ± {train_metrics.get('accuracy_cv_std', 0):.3f}")
@@ -153,7 +149,7 @@ def train_and_evaluate(
     importances = train_metrics.get("feature_importances", {})
     if importances:
         sorted_imp = sorted(importances.items(), key=lambda x: x[1], reverse=True)[:5]
-        print(f"\nTop 5 features:")
+        print("\nTop 5 features:")
         for name, imp in sorted_imp:
             print(f"  {name}: {imp:.4f}")
 
