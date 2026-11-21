@@ -3,31 +3,21 @@
 from datetime import datetime, timedelta
 from collections import defaultdict
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy import func
 
 from database.db import get_db
 from database.models import User, BrowsingEvent, StudySession, Intervention
+from api.auth import require_admin
 
-router = APIRouter(prefix="/admin", tags=["admin"])
-
-# Simple admin key check (set ADMIN_KEY env var on Render)
-import os
-ADMIN_KEY = os.getenv("ADMIN_KEY", "adaptifocus-admin-2024")
-
-
-def verify_admin(key: str):
-    """Verify admin access key."""
-    if key != ADMIN_KEY:
-        raise HTTPException(403, "Invalid admin key")
+router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_admin)])
 
 
 @router.get("/overview")
-async def admin_overview(key: str, db: AsyncSession = Depends(get_db)):
+async def admin_overview(db: AsyncSession = Depends(get_db)):
     """High-level overview of all users and activity."""
-    verify_admin(key)
 
     res = await db.execute(select(func.count(User.id)))
     total_users = res.scalar()
@@ -69,9 +59,8 @@ async def admin_overview(key: str, db: AsyncSession = Depends(get_db)):
 
 
 @router.get("/users")
-async def admin_users(key: str, db: AsyncSession = Depends(get_db)):
+async def admin_users(db: AsyncSession = Depends(get_db)):
     """Per-user breakdown with stats."""
-    verify_admin(key)
 
     res = await db.execute(select(User).order_by(User.created_at.desc()))
     users = res.scalars().all()
@@ -122,9 +111,8 @@ async def admin_users(key: str, db: AsyncSession = Depends(get_db)):
 
 
 @router.get("/experiment-comparison")
-async def experiment_comparison(key: str, db: AsyncSession = Depends(get_db)):
+async def experiment_comparison(db: AsyncSession = Depends(get_db)):
     """Compare metrics across experiment groups."""
-    verify_admin(key)
 
     groups = ["adaptive", "static_block", "control"]
     result = {}
@@ -172,9 +160,8 @@ async def experiment_comparison(key: str, db: AsyncSession = Depends(get_db)):
 
 
 @router.get("/top-domains")
-async def top_domains(key: str, limit: int = 20, db: AsyncSession = Depends(get_db)):
+async def top_domains(limit: int = 20, db: AsyncSession = Depends(get_db)):
     """Top domains across all users by time spent."""
-    verify_admin(key)
 
     query = (
         select(

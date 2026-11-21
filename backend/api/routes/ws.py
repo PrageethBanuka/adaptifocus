@@ -1,26 +1,32 @@
 """WebSocket endpoint for real-time extension ↔ server communication.
 
 Protocol (JSON messages):
+    Client → Server (first message, within 5 s):
+        {"type": "auth", "token": "<jwt>"}        — closes with 4001/4003 otherwise
+
     Server → Client:
+        {"type": "auth_ok"}                       — authenticated
         {"type": "intervention", "data": {...}}   — push intervention decision
-        {"type": "stats_update", "data": {...}}   — push refreshed stats
         {"type": "pong"}                          — heartbeat response
 
     Client → Server:
         {"type": "ping"}                          — heartbeat
-        {"type": "page_changed", "data": {...}}   — notify of tab change
-        {"type": "intervention_response", "data": {...}} — user responded
 """
 
 from __future__ import annotations
 
-import json
 import asyncio
-from datetime import datetime
+import json
+from datetime import datetime, timezone
 from typing import Dict
 
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
+from sqlalchemy import select
 from starlette.websockets import WebSocketState
+
+from api.auth import decode_token
+from database.db import SessionLocal
+from database.models import User
 
 router = APIRouter()
 
@@ -31,9 +37,8 @@ class ConnectionManager:
     def __init__(self) -> None:
         self._connections: Dict[int, WebSocket] = {}
 
-    async def connect(self, user_id: int, ws: WebSocket) -> None:
-        await ws.accept()
-        # Close any existing connection for this user
+    async def register(self, user_id: int, ws: WebSocket) -> None:
+        """Track an accepted, authenticated socket; close any older one for the same user."""
         old = self._connections.get(user_id)
         if old and old.client_state == WebSocketState.CONNECTED:
             try:
@@ -42,8 +47,9 @@ class ConnectionManager:
                 pass
         self._connections[user_id] = ws
 
-    def disconnect(self, user_id: int) -> None:
-        self._connections.pop(user_id, None)
+    def disconnect(self, user_id: int, ws: WebSocket | None = None) -> None:
+        if ws is None or self._connections.get(user_id) is ws:
+            self._connections.pop(user_id, None)
 
     async def send(self, user_id: int, message: dict) -> bool:
         """Send a JSON message to a connected user. Returns True if sent."""
@@ -68,32 +74,40 @@ class ConnectionManager:
 manager = ConnectionManager()
 
 
-def _verify_ws_token(token: str) -> int | None:
-    """Verify a JWT token and return the user_id, or None."""
-    import jwt
-    from config import JWT_SECRET, JWT_ALGORITHM
-    try:
-        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-        user_id = payload.get("sub")
-        return int(user_id) if user_id else None
-    except Exception:
+AUTH_TIMEOUT_SECONDS = 5
+
+
+async def _authenticate(token: object) -> int | None:
+    """Return the id of the active user the token belongs to, or None."""
+    if not isinstance(token, str) or not token:
         return None
+    try:
+        payload = decode_token(token)
+        user_id = int(payload["sub"])
+    except (HTTPException, KeyError, TypeError, ValueError):
+        return None
+    async with SessionLocal() as db:
+        result = await db.execute(select(User.id).filter(User.id == user_id, User.is_active.is_(True)))
+        return result.scalar_one_or_none()
 
 
 @router.websocket("/ws")
 async def websocket_endpoint(ws: WebSocket):
-    """Main WebSocket endpoint. Auth via query param: /ws?token=<jwt>"""
-    token = ws.query_params.get("token")
-    if not token:
-        await ws.close(4001, "Missing token")
+    """Real-time channel. The first message must be {"type": "auth", "token": "<jwt>"}."""
+    await ws.accept()
+    try:
+        first = await asyncio.wait_for(ws.receive_json(), timeout=AUTH_TIMEOUT_SECONDS)
+    except (asyncio.TimeoutError, WebSocketDisconnect, ValueError):
+        await ws.close(4001, "Authentication required")
         return
 
-    user_id = _verify_ws_token(token)
-    if not user_id:
+    user_id = await _authenticate(first.get("token") if isinstance(first, dict) and first.get("type") == "auth" else None)
+    if user_id is None:
         await ws.close(4003, "Invalid token")
         return
 
-    await manager.connect(user_id, ws)
+    await manager.register(user_id, ws)
+    await ws.send_json({"type": "auth_ok"})
 
     try:
         while True:
@@ -102,23 +116,9 @@ async def websocket_endpoint(ws: WebSocket):
                 msg = json.loads(raw)
             except json.JSONDecodeError:
                 continue
-
-            msg_type = msg.get("type")
-
-            if msg_type == "ping":
-                await ws.send_json({"type": "pong", "ts": datetime.utcnow().isoformat() + "Z"})
-
-            elif msg_type == "page_changed":
-                # Could be used for real-time classification
-                pass
-
-            elif msg_type == "intervention_response":
-                # Forward to intervention logging (future enhancement)
-                pass
-
+            if isinstance(msg, dict) and msg.get("type") == "ping":
+                await ws.send_json({"type": "pong", "ts": datetime.now(timezone.utc).isoformat()})
     except WebSocketDisconnect:
         pass
-    except Exception:
-        pass
     finally:
-        manager.disconnect(user_id)
+        manager.disconnect(user_id, ws)

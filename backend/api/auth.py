@@ -1,22 +1,20 @@
 """Authentication — Google OAuth + JWT for AdaptiFocus."""
 
-import os
+import hmac
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 import jwt
 import requests
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, Header, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
-from config import JWT_SECRET, JWT_ALGORITHM, JWT_EXPIRE_HOURS
+from config import ADMIN_KEY, GOOGLE_CLIENT_ID, JWT_SECRET, JWT_ALGORITHM, JWT_EXPIRE_HOURS
 from database.db import get_db
 from database.models import User
 
-# Google OAuth config
-GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
 GOOGLE_TOKEN_INFO_URL = "https://oauth2.googleapis.com/tokeninfo"
 
 security = HTTPBearer(auto_error=False)
@@ -111,3 +109,11 @@ async def require_consent(user: User = Depends(require_user)) -> User:
             detail="Data collection consent is required",
         )
     return user
+
+
+async def require_admin(x_admin_key: str = Header(default="")) -> None:
+    """Require the X-Admin-Key header. Admin routes are disabled when ADMIN_KEY is unset."""
+    if not ADMIN_KEY:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Admin access is disabled")
+    if not hmac.compare_digest(x_admin_key.encode(), ADMIN_KEY.encode()):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Invalid admin key")

@@ -1,24 +1,88 @@
 """API routes for browsing event ingestion."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Optional
+from urllib.parse import urlsplit, urlunsplit
+
 from fastapi import APIRouter, Depends, Request, BackgroundTasks
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from sqlalchemy import func
 
 from database.db import get_db
-from database.models import BrowsingEvent, User
+from database.models import BrowsingEvent, StudySession, User
 from api.models.schemas import EventCreate, EventResponse
-from api.auth import require_consent
+from api.auth import require_consent, require_user
 from cache import cache
 from rate_limiter import limiter, RATE_WRITE
-from agents.context_agent import ContextAgent, _extract_domain, DISTRACTION_DOMAINS, MIXED_DOMAINS
+from agents.context_agent import ContextAgent, _extract_domain, DISTRACTION_DOMAINS
 from services.pattern_service import background_update_patterns
 
 router = APIRouter(prefix="/events", tags=["events"])
 
 _context_agent = ContextAgent()
+
+
+def strip_query(url: Optional[str]) -> Optional[str]:
+    """Keep scheme, host and path only; query strings and fragments are never stored."""
+    if not url:
+        return None
+    parts = urlsplit(url)
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))[:2048]
+
+
+async def _owned_session_ids(db: AsyncSession, user_id: int, events: list[EventCreate]) -> set[int]:
+    """Return the subset of the events' session ids that belong to this user."""
+    ids = {e.session_id for e in events if e.session_id is not None}
+    if not ids:
+        return set()
+    result = await db.execute(
+        select(StudySession.id).filter(StudySession.id.in_(ids), StudySession.user_id == user_id)
+    )
+    return set(result.scalars().all())
+
+
+def _build_event(event: EventCreate, user_id: int, owned_sessions: set[int]) -> BrowsingEvent:
+    """Classify one incoming event and turn it into a row."""
+    domain = event.domain or _extract_domain(event.url)
+    session_id = event.session_id if event.session_id in owned_sessions else None
+
+    context = _context_agent.analyze({
+        "current_url": event.url,
+        "current_title": event.title,
+        "current_domain": domain,
+        "study_topic": None,
+        "session_active": session_id is not None,
+        "recent_domains": [],
+    })
+
+    is_distraction = context.classification == "distraction"
+    distraction_score = max(0.0, -context.context_score)
+    if not is_distraction and domain in DISTRACTION_DOMAINS:
+        is_distraction = True
+        distraction_score = max(distraction_score, 0.7)
+
+    # Stored as naive UTC to avoid PostgreSQL timezone insertion errors
+    ts = event.timestamp or datetime.now(timezone.utc)
+    if ts.tzinfo is not None:
+        ts = ts.astimezone(timezone.utc).replace(tzinfo=None)
+
+    return BrowsingEvent(
+        user_id=user_id,
+        timestamp=ts,
+        url=strip_query(event.url),
+        domain=domain[:255] if domain else None,
+        title=event.title[:512] if event.title else None,
+        duration_seconds=event.duration_seconds,
+        is_distraction=is_distraction,
+        distraction_score=distraction_score,
+        category=event.category or context.classification,
+        session_id=session_id,
+    )
+
+
+async def _after_ingest(user_id: int, background_tasks: BackgroundTasks) -> None:
+    await cache.invalidate_pattern(f"analytics:user:{user_id}:*")
+    background_tasks.add_task(background_update_patterns, user_id)
 
 
 @router.post("/", response_model=EventResponse)
@@ -31,54 +95,12 @@ async def create_event(
     user: User = Depends(require_consent),
 ):
     """Ingest a browsing event from the extension."""
-    domain = event.domain or _extract_domain(event.url)
-
-    # Quick classification via context agent
-    context = _context_agent.analyze({
-        "current_url": event.url,
-        "current_title": event.title,
-        "current_domain": domain,
-        "study_topic": None,
-        "session_active": event.session_id is not None,
-        "recent_domains": [],
-    })
-
-    is_distraction = context["classification"] == "distraction"
-    distraction_score = max(0.0, -context["context_score"])
-
-    # Fallback: check known distraction domains
-    if not is_distraction and domain and domain in DISTRACTION_DOMAINS:
-        is_distraction = True
-        distraction_score = max(distraction_score, 0.7)
-
-    # Strip timezone to avoid PostgreSQL Timezone insertion exceptions
-    ts = event.timestamp or datetime.utcnow()
-    if ts.tzinfo is not None:
-        # Convert to UTC first, then strip tzinfo
-        ts = ts.astimezone(timezone.utc).replace(tzinfo=None)
-
-    db_event = BrowsingEvent(
-        user_id=user.id,
-        timestamp=ts,
-        url=event.url[:2048] if event.url else None,
-        domain=domain[:255] if domain else None,
-        title=event.title[:512] if event.title else None,
-        duration_seconds=event.duration_seconds,
-        is_distraction=is_distraction,
-        distraction_score=distraction_score,
-        category=event.category or context["classification"],
-        session_id=event.session_id,
-    )
+    owned = await _owned_session_ids(db, user.id, [event])
+    db_event = _build_event(event, user.id, owned)
     db.add(db_event)
     await db.commit()
     await db.refresh(db_event)
-
-    # Invalidate cached analytics for this user
-    await cache.invalidate_pattern(f"analytics:user:{user.id}:*")
-
-    # Run pattern discovery/update in the background
-    background_tasks.add_task(background_update_patterns, user.id)
-
+    await _after_ingest(user.id, background_tasks)
     return db_event
 
 
@@ -95,55 +117,11 @@ async def create_event_batch(
     if not events:
         return {"status": "ok", "count": 0}
 
-    db_events = []
-    for event in events:
-        domain = event.domain or _extract_domain(event.url)
-
-        # Quick classification via context agent
-        context = _context_agent.analyze({
-            "current_url": event.url,
-            "current_title": event.title,
-            "current_domain": domain,
-            "study_topic": None,
-            "session_active": event.session_id is not None,
-            "recent_domains": [],
-        })
-
-        is_distraction = context["classification"] == "distraction"
-        distraction_score = max(0.0, -context["context_score"])
-
-        # Fallback: check known distraction domains
-        if not is_distraction and domain and domain in DISTRACTION_DOMAINS:
-            is_distraction = True
-            distraction_score = max(distraction_score, 0.7)
-
-        ts = event.timestamp or datetime.utcnow()
-        if ts.tzinfo is not None:
-            ts = ts.astimezone(timezone.utc).replace(tzinfo=None)
-
-        db_event = BrowsingEvent(
-            user_id=user.id,
-            timestamp=ts,
-            url=event.url[:2048] if event.url else None,
-            domain=domain[:255] if domain else None,
-            title=event.title[:512] if event.title else None,
-            duration_seconds=event.duration_seconds,
-            is_distraction=is_distraction,
-            distraction_score=distraction_score,
-            category=event.category or context["classification"],
-            session_id=event.session_id,
-        )
-        db_events.append(db_event)
-
-    db.add_all(db_events)
+    owned = await _owned_session_ids(db, user.id, events)
+    db.add_all([_build_event(e, user.id, owned) for e in events])
     await db.commit()
-
-    
-    # Run pattern discovery/update in the background
-    background_tasks.add_task(background_update_patterns, user.id)
-    
-    await cache.invalidate_pattern(f"analytics:user:{user.id}:*")
-    return {"status": "ok", "count": len(db_events)}
+    await _after_ingest(user.id, background_tasks)
+    return {"status": "ok", "count": len(events)}
 
 
 @router.get("/", response_model=list[EventResponse])

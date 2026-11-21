@@ -8,7 +8,7 @@ from sqlalchemy.future import select
 
 from database.db import get_db
 from database.models import User, UserFeedback
-from api.auth import require_user
+from api.auth import require_admin, require_user
 from sqlalchemy import func
 
 router = APIRouter(prefix="/ml", tags=["machine_learning"])
@@ -72,10 +72,8 @@ async def feedback_stats(
     }
 
 
-@router.post("/retrain")
-async def trigger_retrain(
-    user: User = Depends(require_user),
-):
+@router.post("/retrain", dependencies=[Depends(require_admin)])
+async def trigger_retrain():
     """Manually trigger the ML retraining pipeline."""
     from ml.retrain import retrain
     result = await retrain()

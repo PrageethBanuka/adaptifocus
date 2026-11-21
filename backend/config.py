@@ -30,6 +30,8 @@ if not JWT_SECRET and ENVIRONMENT != "production":
     JWT_SECRET = "adaptifocus-local-development-secret"
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRE_HOURS = 72  # Token valid for 3 days
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
+ADMIN_KEY = os.getenv("ADMIN_KEY", "")  # Empty = admin routes disabled
 
 # ── Redis Cache ──────────────────────────────────────────────────────────────
 REDIS_URL = os.getenv("REDIS_URL")  # None = in-memory fallback
@@ -75,3 +77,6 @@ def validate_settings() -> None:
 
     if DEV_MODE:
         raise RuntimeError("DEV_MODE must be disabled in production")
+
+    if not GOOGLE_CLIENT_ID:
+        raise RuntimeError("GOOGLE_CLIENT_ID must be configured in production")

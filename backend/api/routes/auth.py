@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy import func, delete
 from sqlalchemy.exc import IntegrityError
+from starlette.concurrency import run_in_threadpool
 
 from database.db import get_db
 from database.models import User
@@ -55,7 +56,7 @@ class UserProfile(BaseModel):
 async def google_signin(request: Request, req: GoogleAuthRequest, db: AsyncSession = Depends(get_db)):
     """Sign in with Google. Creates account on first login."""
     # Verify the Google token
-    google_info = verify_google_token(req.id_token)
+    google_info = await run_in_threadpool(verify_google_token, req.id_token)
     email = google_info["email"]
 
     # Find or create user

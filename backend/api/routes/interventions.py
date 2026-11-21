@@ -1,8 +1,9 @@
 """API routes for intervention decisions."""
 
 from datetime import datetime
+from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy import func
@@ -73,11 +74,14 @@ async def check_intervention(
     interventions_today = res.scalar() or 0
 
     # Active study session
+    # Only the caller's own active session counts; anything else is ignored.
+    session_id = None
     session_active = False
     study_topic = None
     if request.session_id:
         session = await db.get(StudySession, request.session_id)
-        if session and session.is_active:
+        if session and session.user_id == user.id and session.is_active:
+            session_id = session.id
             session_active = True
             study_topic = session.study_topic
 
@@ -110,7 +114,7 @@ async def check_intervention(
         "time_on_current_seconds": request.time_on_current_seconds,
         "study_topic": study_topic,
         "session_active": session_active,
-        "session_id": request.session_id,
+        "session_id": session_id,
         "recent_domains": recent_domains,
         "historical_events": historical_dicts,
         "total_distraction_seconds_today": total_distraction_today,
@@ -122,6 +126,7 @@ async def check_intervention(
     decision = result["decision"]
 
     # Record intervention if triggered
+    intervention_id = None
     if decision["should_intervene"]:
         intervention = Intervention(
             user_id=user.id,
@@ -129,15 +134,17 @@ async def check_intervention(
             trigger_url=request.current_url,
             trigger_domain=request.current_domain,
             duration_on_distraction_seconds=request.time_on_current_seconds,
-            session_id=request.session_id,
+            session_id=session_id,
         )
         db.add(intervention)
         await db.commit()
+        intervention_id = intervention.id
 
         # Push via WebSocket if extension is connected
         await ws_manager.send(user.id, {
             "type": "intervention",
             "data": {
+                "intervention_id": intervention_id,
                 "level": decision["level"],
                 "message": decision["message"],
                 "urgency": decision["urgency"],
@@ -149,6 +156,8 @@ async def check_intervention(
         should_intervene=decision["should_intervene"],
         level=decision["level"],
         message=decision["message"],
+        urgency=decision["urgency"],
+        intervention_id=intervention_id,
         distraction_score=abs(result["context"].get("context_score", 0.0)),
         total_distraction_seconds=total_distraction_today,
     )
@@ -157,7 +166,7 @@ async def check_intervention(
 @router.post("/{intervention_id}/response")
 async def record_response(
     intervention_id: int,
-    response: str,  # "dismissed", "complied", "overrode"
+    response: Literal["dismissed", "complied", "overrode"],
     db: AsyncSession = Depends(get_db),
     user: User = Depends(require_user),
 ):
@@ -169,7 +178,7 @@ async def record_response(
     res = await db.execute(query)
     intervention = res.scalars().first()
     if not intervention:
-        return {"error": "Intervention not found"}
+        raise HTTPException(404, "Intervention not found")
 
     intervention.user_response = response
     intervention.was_effective = response == "complied"

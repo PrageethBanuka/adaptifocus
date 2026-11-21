@@ -59,6 +59,16 @@ class EventResponse(BaseModel):
 # ── Interventions ────────────────────────────────────────────────────────────
 
 
+class ClassifyRequest(BaseModel):
+    """A page to classify. URLs are reduced to scheme, host and path by the client."""
+
+    url: Optional[str] = Field(default=None, max_length=2048)
+    domain: Optional[str] = Field(default=None, max_length=255)
+    title: str = Field(default="", max_length=512)
+    session_active: bool = False
+    study_topic: Optional[str] = Field(default=None, max_length=255)
+
+
 class InterventionRequest(BaseModel):
     """Request to check if an intervention should be triggered."""
 
@@ -75,6 +85,8 @@ class InterventionResponse(BaseModel):
     should_intervene: bool
     level: str = "none"  # none, nudge, warn, soft_block, hard_block
     message: str = ""
+    urgency: float = 0.0
+    intervention_id: Optional[int] = None
     distraction_score: float = 0.0
     total_distraction_seconds: int = 0
 
