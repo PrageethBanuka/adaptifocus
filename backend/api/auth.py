@@ -16,38 +16,42 @@ from database.db import get_db
 from database.models import User
 
 GOOGLE_TOKEN_INFO_URL = "https://oauth2.googleapis.com/tokeninfo"
+GOOGLE_USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo"
 
 security = HTTPBearer(auto_error=False)
 
 
-def verify_google_token(id_token: str) -> dict:
-    """Verify a Google ID token and return user info.
+def verify_google_token(access_token: str) -> dict:
+    """Verify a Google OAuth access token from chrome.identity and return the profile.
 
-    Returns: {"email": "...", "name": "...", "picture": "...", "sub": "..."}
+    The token must have been issued to our OAuth client (GOOGLE_CLIENT_ID, required in
+    production) for a verified email; the profile then comes from the userinfo endpoint.
     """
-    resp = requests.get(
-        GOOGLE_TOKEN_INFO_URL,
-        params={"id_token": id_token},
-        timeout=10,
-    )
-
-    if resp.status_code != 200:
+    info = requests.get(GOOGLE_TOKEN_INFO_URL, params={"access_token": access_token}, timeout=10)
+    if info.status_code != 200:
         raise HTTPException(401, "Invalid Google token")
+    token_info = info.json()
 
-    payload = resp.json()
-
-    # Verify the token is for our app (if client ID is configured)
-    if GOOGLE_CLIENT_ID and payload.get("aud") != GOOGLE_CLIENT_ID:
+    if GOOGLE_CLIENT_ID and token_info.get("aud") != GOOGLE_CLIENT_ID:
         raise HTTPException(401, "Token not issued for this application")
-
-    if payload.get("email_verified") != "true":
+    if str(token_info.get("email_verified")).lower() != "true":
         raise HTTPException(401, "Email not verified by Google")
 
+    resp = requests.get(
+        GOOGLE_USERINFO_URL, headers={"Authorization": f"Bearer {access_token}"}, timeout=10
+    )
+    if resp.status_code != 200:
+        raise HTTPException(401, "Could not read Google profile")
+    profile = resp.json()
+    if profile.get("sub") != token_info.get("sub"):
+        raise HTTPException(401, "Google token mismatch")
+
+    email = profile["email"]
     return {
-        "email": payload["email"],
-        "name": payload.get("name", payload["email"].split("@")[0]),
-        "picture": payload.get("picture", ""),
-        "google_id": payload["sub"],
+        "email": email,
+        "name": profile.get("name") or email.split("@")[0],
+        "picture": profile.get("picture", ""),
+        "google_id": profile["sub"],
     }
 
 
