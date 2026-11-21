@@ -19,6 +19,7 @@
         .highlight { background: rgba(102,126,234,0.1); border-left: 3px solid #667eea;
             padding: 16px 20px; border-radius: 8px; margin: 20px 0; }
         a { color: #667eea; }
+        code { background: rgba(255,255,255,0.08); padding: 1px 6px; border-radius: 4px; font-size: 14px; }
         .badge { display: inline-block; padding: 4px 12px; border-radius: 20px;
             font-size: 12px; font-weight: 600; margin-right: 8px; }
         .badge.green { background: rgba(78,205,196,0.15); color: #4ecdc4; }
@@ -26,81 +27,105 @@
     </style>
 </head>
 <body>
-    <h1>🎯 AdaptiFocus Privacy Policy</h1>
-    <p class="subtitle">Last updated: February 25, 2026</p>
+    <h1>AdaptiFocus Privacy Policy</h1>
+    <p class="subtitle">Applies to AdaptiFocus v2.1.0. Last updated: November 21, 2026</p>
 
     <div class="highlight">
-        <strong>Summary:</strong> AdaptiFocus is a research tool for academic digital wellbeing.
-        We collect browsing domain names and time data to help you understand your study habits.
-        We never read page content, passwords, or personal information.
+        <strong>Summary:</strong> AdaptiFocus is a study-focus tool built as part of an academic research project.
+        After you sign in and agree to the consent screen, it sends the sites you visit (domain, page address
+        without parameters, and page title), how long you stay, and your study-session activity to the
+        AdaptiFocus server. It does not read page content, what you type, or your search queries.
+        You can delete your data from the extension at any time.
     </div>
 
-    <h2>1. What We Collect</h2>
-    <p><span class="badge green">✓ Collected</span></p>
+    <h2>1. When Collection Starts</h2>
+    <p>
+        Nothing is sent to the AdaptiFocus server until you sign in with Google and agree to the
+        consent screen shown in the extension.
+    </p>
+
+    <h2>2. What We Collect</h2>
+    <p><span class="badge green">Collected</span></p>
     <ul>
-        <li><strong>Domain names</strong> of websites you visit (e.g., "youtube.com" — not the full URL)</li>
-        <li><strong>Time spent</strong> on each domain</li>
-        <li><strong>Page titles</strong> (to classify study vs. distraction context)</li>
-        <li><strong>Timestamps</strong> of visits</li>
-        <li><strong>Intervention responses</strong> (whether you returned to study after a nudge)</li>
+        <li><strong>Website domain</strong> (e.g. <code>www.youtube.com</code>)</li>
+        <li><strong>Page address without query string or fragment</strong>
+            (e.g. <code>https://www.youtube.com/watch</code>). URL parameters are removed before anything is sent.</li>
+        <li><strong>Page title</strong></li>
+        <li><strong>Visit timing:</strong> when each visit started and how long it lasted</li>
+        <li><strong>Study sessions:</strong> start and end times, and the topic you type for a session</li>
+        <li><strong>Classification and interventions:</strong> the study / distraction / neutral label the system
+            assigns, the interventions shown to you (and their level), and your response
+            (complied, dismissed, or overrode)</li>
+        <li><strong>Corrections</strong> you submit (for example, "not a distraction")</li>
+        <li><strong>Account details from Google Sign-In:</strong> name, email address, Google account ID,
+            and profile picture URL</li>
     </ul>
 
-    <p><span class="badge red">✗ Never Collected</span></p>
+    <p><span class="badge red">Not Collected</span></p>
     <ul>
-        <li>Page content, text, or images</li>
-        <li>Form inputs, passwords, or login credentials</li>
-        <li>Personal files, downloads, or bookmarks</li>
-        <li>Browsing in Incognito/Private mode</li>
-        <li>Data from non-browser applications</li>
+        <li>Page text or content</li>
+        <li>Form inputs or passwords</li>
+        <li>Keystrokes</li>
+        <li>Screenshots</li>
+        <li>Google search queries</li>
+        <li>URL parameters (query strings and fragments)</li>
     </ul>
 
-    <h2>2. How We Use Your Data</h2>
+    <h2>3. How We Use Your Data</h2>
     <ul>
         <li>To classify browsing as study, distraction, or neutral</li>
-        <li>To provide personalized focus nudges and interventions</li>
-        <li>To display analytics on your focus patterns in the dashboard</li>
-        <li>For aggregated, anonymous academic research on digital wellbeing</li>
+        <li>To show focus nudges and interventions during study sessions</li>
+        <li>To show your focus analytics in the extension and dashboard</li>
+        <li>To improve AdaptiFocus, using aggregate statistics only (for example, how often nudges are dismissed)</li>
     </ul>
+    <p>
+        Classification runs on the AdaptiFocus server using domain lists and keyword rules.
+        No third-party AI service is used to process your data.
+    </p>
 
-    <h2>3. Data Storage & Security</h2>
+    <h2>4. Service Providers</h2>
+    <p>We use the following infrastructure providers to run AdaptiFocus:</p>
     <ul>
-        <li>Data is stored on a secure server with encrypted connections (HTTPS)</li>
-        <li>Each user's data is isolated and only accessible by that user</li>
-        <li>No data is shared with third parties, advertisers, or data brokers</li>
-        <li>Data is retained only for the duration of the research study</li>
+        <li><strong>Render</strong> — hosts the AdaptiFocus server and database</li>
+        <li><strong>Sentry</strong> — error monitoring. Error reports can include request metadata.</li>
     </ul>
+    <p>
+        Data is sent over encrypted connections (HTTPS). Your data is not sold and is not used for advertising.
+    </p>
 
-    <h2>4. Your Rights</h2>
+    <h2>5. Retention and Deletion</h2>
     <ul>
-        <li><strong>View your data:</strong> Access all collected data through the dashboard</li>
-        <li><strong>Delete your data:</strong> Permanently delete all your data at any time via Settings → Delete My Data</li>
-        <li><strong>Opt out:</strong> Uninstall the extension to stop all data collection immediately</li>
-        <li><strong>Export:</strong> Request a copy of your data in CSV format</li>
+        <li>Your data is kept until you delete it.</li>
+        <li><strong>Delete my data:</strong> use "Delete my data" in the extension to delete your account data.</li>
+        <li>Uninstalling the extension stops further collection. It does not delete data already sent;
+            use "Delete my data" first, or contact us.</li>
     </ul>
 
-    <h2>5. Research Use</h2>
+    <h2>6. Chrome Web Store User Data Policy</h2>
     <p>
-        AdaptiFocus is part of an academic research project on adaptive attention management.
-        If findings are published, only <strong>aggregated, anonymized statistics</strong> will be used.
-        No individual browsing data will ever be published or shared.
+        AdaptiFocus's use of information received through the extension complies with the
+        <a href="https://developer.chrome.com/docs/webstore/program-policies/user-data-faq">Chrome Web Store User Data Policy</a>,
+        including the Limited Use requirements. Specifically:
+    </p>
+    <ul>
+        <li>Data is used only to provide and improve AdaptiFocus's single purpose: helping you stay focused while studying.</li>
+        <li>Data is not sold or transferred to third parties, except to the service providers listed above
+            as needed to run the service, or where required by law.</li>
+        <li>Data is not used or transferred for advertising, or to determine creditworthiness or for lending purposes.</li>
+        <li>People do not read your data except with your consent, for security purposes, to comply with
+            the law, or when it is aggregated and anonymised to improve the product.</li>
+    </ul>
+
+    <h2>7. Consent</h2>
+    <p>
+        You give consent through the consent screen in the extension. You can withdraw it at any time
+        by using "Delete my data" and uninstalling the extension.
     </p>
 
-    <h2>6. Consent</h2>
+    <h2>8. Contact</h2>
     <p>
-        By installing and using AdaptiFocus, you consent to the collection of browsing
-        metadata as described above. You may withdraw consent at any time by uninstalling
-        the extension and requesting data deletion.
+        For questions about this privacy policy or your data, contact us at:
+        <br>[CONTACT EMAIL — set before release]
     </p>
-
-    <h2>7. Contact</h2>
-    <p>
-        For questions about this privacy policy or your data, contact the research team at:
-        <br><a href="mailto:adaptifocus@research.edu">adaptifocus@research.edu</a>
-    </p>
-
-    <div class="highlight" style="margin-top: 40px;">
-        <strong>🔒 Bottom line:</strong> We only track which sites you visit and for how long.
-        We never read what you type, see, or download. You can delete everything at any time.
-    </div>
 </body>
 </html>

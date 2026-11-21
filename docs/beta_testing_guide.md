@@ -3,26 +3,23 @@
 ## For Batch Mates — How to Participate
 
 ### What is AdaptiFocus?
-AdaptiFocus is a research project that helps you understand your study habits. It's a Chrome extension that uses AI to tell the difference between study and distraction — even detecting educational YouTube videos as "study" content!
+AdaptiFocus is a research project that helps you understand your study habits. It's a Chrome extension that uses domain lists and page-title keyword rules to tell the difference between study and distraction — for example, it can label an educational YouTube video as "study".
 
 ### Privacy & Data
-- All data is **anonymized** — we never store your personal information
-- You can **delete all your data** at any time from the extension
-- Data is only used for this research study
-- You must give **consent** before data collection begins
+- Nothing is sent until you sign in with Google and accept the **consent** screen
+- Your data is **not anonymous**: it is linked to your Google account (name, email, account ID, profile picture URL)
+- Page addresses are sent with URL parameters removed; page text is never collected (see "What We Track" below)
+- Data is kept until you delete it — use **Delete my data** in the extension at any time
+- Data is not sold or used for advertising. Full details: [privacy policy](../extension/privacy_policy.html)
 
 ---
 
 ## Setup Instructions (2 minutes)
 
 ### Step 1: Install Extension
-**Option A — Chrome Web Store (Recommended):**
-1. Click this link: [CHROME_WEB_STORE_LINK]
-2. Click **"Add to Chrome"**
-3. Done!
+For the beta, install from the GitHub release zip using "Load unpacked". (An unlisted Chrome Web Store listing is coming later.)
 
-**Option B — Manual Install (Sideloading):**
-1. Download the `extension.zip` from the shared link
+1. Download `extension.zip` from the [latest release](https://github.com/PrageethBanuka/adaptifocus/releases/latest)
 2. Unzip it to a folder on your computer
 3. Open Chrome → `chrome://extensions`
 4. Turn on **Developer Mode** (top-right toggle)
@@ -33,7 +30,7 @@ AdaptiFocus is a research project that helps you understand your study habits. I
 Click the 🎯 AdaptiFocus icon in your toolbar → Click **"Sign in with Google"** → Choose your Google account.
 
 ### Step 3: Give Consent
-A consent screen will appear. Read and accept to start data collection.
+A consent screen will appear. Read it and accept. Data collection starts only after you accept.
 
 ### Step 4: Start Studying!
 - Click **Start Session** when you begin studying
@@ -62,20 +59,26 @@ AdaptiFocus doesn't just block domains — it understands **what you're actually
 **2 weeks** of normal browsing with the extension active.
 
 ### What We Track
-- Which domains you visit (study/distraction/neutral)
-- How long you spend on each site
-- Whether you respond to focus nudges
-- Your study session durations
+- Website domain, and the page address with URL parameters removed (e.g. `https://www.youtube.com/watch`)
+- Page title
+- When each visit started and how long it lasted
+- Study session start/end times and the topic you type
+- The study/distraction/neutral label assigned to each page
+- Interventions shown (and their level) and your response (complied, dismissed, overrode)
+- Corrections you submit ("not a distraction")
+- Your Google account name, email, account ID and profile picture URL
 
 ### What We DON'T Track
-- ❌ Page content or text
-- ❌ Form inputs or passwords
-- ❌ Private/incognito browsing
-- ❌ Any personally identifiable data
+- Page text or content
+- Form inputs or passwords
+- Keystrokes
+- Screenshots
+- Google search queries
+- URL parameters
 
 ### Experiment Groups
 You'll be randomly assigned to one of three groups:
-1. **Adaptive**: Full AdaptiFocus with AI-powered graduated interventions
+1. **Adaptive**: Full AdaptiFocus with graduated interventions
 2. **Static Block**: Simple blocking of known distraction sites
 3. **Control**: Extension tracks only, no interventions
 
@@ -91,11 +94,11 @@ You won't know which group you're in until the study ends.
 | "Cannot connect to server" | Server may be down — try again in a few minutes |
 | Sign in not working | Make sure you allow third-party cookies for the popup |
 | No nudges appearing | You might be in the control group |
-| Want to delete data | Click extension → scroll down → "Delete My Data" |
+| Want to delete data | Click the extension → "Delete my data" |
 
 ---
 
 ## After the Study
-We'll share aggregate findings with all participants. No individual data will be published.
+We'll share aggregate findings with all participants. Your data is kept until you delete it — use "Delete my data" in the extension when you no longer want it stored.
 
-**Questions?** Contact: [your_email]
+**Questions?** Contact: [CONTACT EMAIL — set before release]

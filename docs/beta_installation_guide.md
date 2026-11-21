@@ -1,16 +1,16 @@
 # 🎯 AdaptiFocus Beta Installation Guide
 
-Thank you for trying out AdaptiFocus! 
+Thank you for trying out AdaptiFocus!
 
-Since the extension is currently in Beta, it is not yet available on the Chrome Web Store. You will need to load it directly into Google Chrome using "Developer Mode". It only takes **2 minutes**.
+During the beta, AdaptiFocus is installed from a GitHub release zip using Chrome's "Load unpacked" option. An unlisted Chrome Web Store listing is coming later. Installation takes about **2 minutes**.
 
-> **Privacy First**: AdaptiFocus **DOES NOT** track the specific URLs you visit or the content of the pages. It only securely logs the master domain (like `youtube.com`) and how long you stayed there.
+> **Privacy:** Nothing is sent until you sign in and agree to the consent screen. After that, AdaptiFocus sends the website domain, the page address with URL parameters removed (e.g. `https://www.youtube.com/watch`), the page title, when each visit started and how long it lasted, your study sessions and session topics, interventions and your responses, any corrections you submit, and your Google name, email, account ID and profile picture URL. It does **not** collect page text, form inputs, passwords, keystrokes, screenshots, or Google search queries. Data is kept until you delete it with **Delete my data** in the extension. Full details: [privacy policy](../extension/privacy_policy.html).
 
 ---
 
 ## 🚀 Phase 1: Install the Extension
 
-1. **Download & Extract:** Download the extension by clicking here: [extension.zip (v0.9.0-beta)](https://github.com/PrageethBanuka/adaptifocus/releases/download/v0.9.0-beta/extension.zip). Double-click the downloaded file to unzip it into a folder on your computer.
+1. **Download & Extract:** Download `extension.zip` from the latest release: [AdaptiFocus releases](https://github.com/PrageethBanuka/adaptifocus/releases/latest). Double-click the downloaded file to unzip it into a folder on your computer.
 2. **Open Extensions:** Open Google Chrome. Copy and paste `chrome://extensions/` into your URL bar and hit Enter.
 3. **Developer Mode:** In the top-right corner of the Extensions page, you will see a toggle for **Developer mode**. Turn it **ON**.
 4. **Load Unpacked:** Because you turned on Developer mode, a new **Load unpacked** button will appear in the top-left corner. Click it.
@@ -19,14 +19,11 @@ Since the extension is currently in Beta, it is not yet available on the Chrome 
 
 ---
 
-## 👤 Phase 2: Create Your Account
-
-Now that the extension is installed, you need to create your account so your study data can be recorded.
+## 👤 Phase 2: Sign In and Give Consent
 
 1. Click the 🎯 AdaptiFocus icon in your toolbar.
-2. Under the "Development Login" section, click the grey **Sign Up** button.
-3. Enter your **First Name** and your **Email Address**.
-4. Click **Sign Up** one more time to instantly create your test account.
+2. Click **Sign in with Google** and choose your Google account.
+3. Read the consent screen and accept it. Data collection starts only after this step.
 
 *(Note: Because the research server goes to sleep when not in use, you might see a "⏳ Waking up server..." message. This is normal and can take up to 50 seconds!)*
 
@@ -36,11 +33,15 @@ Now that the extension is installed, you need to create your account so your stu
 
 You're all set! **Just browse normally.**
 
-The AI will silently analyze your browsing habits in the background. The extension icon will change dynamically to show you how you're doing:
-* **Green (FOCUS)**: When you are on a highly productive or study-related site.
-* **Red (⚠️)**: When you are actively distracted.
+AdaptiFocus classifies each page as study, distraction, or neutral from its domain and page title. The extension icon changes to show you how you're doing:
+* **Green (FOCUS)**: When you are on a study-related site.
+* **Red (⚠️)**: When you are on a distracting site.
 
-Click the extension icon and click **📊 Dashboard** to view your beautiful web dashboard and track your focus stats over time!
+If a page is labelled as a distraction by mistake, you can submit a "not a distraction" correction.
+
+Click the extension icon and click **📊 Dashboard** to view your dashboard and track your focus stats over time.
+
+To remove your data at any time, use **Delete my data** in the extension.
 
 ### 🖼️ Previews
 **The Extension Popup:**
