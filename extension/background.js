@@ -5,7 +5,7 @@
  * sends events to the backend, and checks for intervention decisions.
  */
 
-const API_BASE = "https://adaptifocus.onrender.com"; // Production
+importScripts("config.js"); // API_BASE, sanitizeUrl, extractDomain
 
 // ── State ───────────────────────────────────────────────────────────────────
 
@@ -20,27 +20,46 @@ let currentTab = {
 
 let pendingEvents = [];
 let authToken = null;
+let consentGiven = false;
+
+/** Nothing is recorded or sent until the user has signed in AND agreed to the disclosure. */
+function canSend() {
+  return Boolean(authToken && consentGiven);
+}
+
+function authHeaders() {
+  return { "Content-Type": "application/json", Authorization: `Bearer ${authToken}` };
+}
 
 // ── Restore state from storage on startup ───────────────────────────────────
 
-chrome.storage.local.get(["auth_token", "active_session_id", "pending_events"], (result) => {
-  authToken = result.auth_token || null;
-  if (result.active_session_id) {
-    currentTab.sessionId = result.active_session_id;
-  }
-  if (result.pending_events && Array.isArray(result.pending_events)) {
-    pendingEvents = result.pending_events;
-  }
-  console.log("[AdaptiFocus] Restored state — token:", !!authToken, "session:", currentTab.sessionId, "events:", pendingEvents.length);
-});
+const restored = chrome.storage.local
+  .get(["auth_token", "consent_given", "active_session_id", "pending_events"])
+  .then((result) => {
+    authToken = result.auth_token || null;
+    consentGiven = Boolean(result.consent_given);
+    if (result.active_session_id) {
+      currentTab.sessionId = result.active_session_id;
+    }
+    if (Array.isArray(result.pending_events)) {
+      pendingEvents = result.pending_events;
+    }
+    if (canSend()) connectWebSocket();
+  });
 
 // ── Listen for auth updates from popup ──────────────────────────────────────
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === "AUTH_UPDATE") {
-    authToken = message.token;
-    console.log("[AdaptiFocus] Auth token updated:", !!authToken);
-    if (authToken) connectWebSocket();
+    authToken = message.token || null;
+    consentGiven = Boolean(message.consentGiven);
+    if (canSend()) {
+      connectWebSocket();
+    } else {
+      pendingEvents = [];
+      chrome.storage.local.remove("pending_events");
+      if (ws) ws.close();
+    }
   }
 
   if (message.type === "SESSION_STARTED") {
@@ -70,21 +89,41 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === "SUBMIT_FEEDBACK") {
     submitFeedback(message.url, message.domain, "distraction", "study");
   }
+  if (message.type === "INTERVENTION_RESPONSE") {
+    recordInterventionResponse(message.response);
+  }
 });
 
+/** Remember which intervention is on screen so the user's response can be recorded. */
+function rememberIntervention(id) {
+  if (id) chrome.storage.session.set({ last_intervention_id: id });
+}
+
+async function recordInterventionResponse(response) {
+  if (!canSend()) return;
+  const { last_intervention_id: id } = await chrome.storage.session.get("last_intervention_id");
+  if (!id) return;
+  chrome.storage.session.remove("last_intervention_id");
+  try {
+    await fetch(`${API_BASE}/interventions/${id}/response?response=${encodeURIComponent(response)}`, {
+      method: "POST",
+      headers: authHeaders(),
+    });
+  } catch (e) {
+    console.warn("[AdaptiFocus] Failed to record intervention response", e);
+  }
+}
+
 async function submitFeedback(url, domain, prediction, actualCategory) {
-  const tok = await getAuthToken();
-  if (!tok) return;
+  await restored;
+  if (!canSend()) return;
 
   try {
     fetch(`${API_BASE}/ml/feedback`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${tok}`,
-      },
+      headers: authHeaders(),
       body: JSON.stringify({
-        url: url,
+        url: sanitizeUrl(url),
         domain: domain,
         prediction: prediction,
         actual_category: actualCategory,
@@ -99,50 +138,22 @@ async function submitFeedback(url, domain, prediction, actualCategory) {
 
 // ── Tab tracking ────────────────────────────────────────────────────────────
 
-function extractDomain(url) {
-  try {
-    const hostname = new URL(url).hostname;
-    return hostname.startsWith("www.") ? hostname.slice(4) : hostname;
-  } catch {
-    return null;
-  }
-}
-
-function extractSearchQuery(url) {
-  try {
-    const urlObj = new URL(url);
-    if (urlObj.hostname.includes("google.com") && urlObj.pathname === "/search") {
-      return urlObj.searchParams.get("q"); // Returns the search term
-    }
-  } catch (e) {}
-  return null;
-}
-
 async function classifyCurrentPage() {
-  if (!currentTab.url || !currentTab.domain) return;
-  
-  // Get active study topic if we're in a flow
-  let activeStudyTopic = null;
-  const storageResult = await chrome.storage.local.get("temporary_study_topic");
-  if (storageResult.temporary_study_topic) {
-    activeStudyTopic = storageResult.temporary_study_topic.query;
-    // Clear it if older than 15 mins
-    if (Date.now() - storageResult.temporary_study_topic.timestamp > 15 * 60 * 1000) {
-      chrome.storage.local.remove("temporary_study_topic");
-      activeStudyTopic = null;
-    }
+  await restored;
+  if (!currentTab.url || !currentTab.domain || !canSend()) {
+    chrome.action.setBadgeText({ text: "" });
+    return;
   }
 
   try {
     const res = await fetch(`${API_BASE}/classify`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders(),
       body: JSON.stringify({
-        url: currentTab.url,
+        url: sanitizeUrl(currentTab.url),
         domain: currentTab.domain,
         title: currentTab.title || "",
         session_active: currentTab.sessionId !== null,
-        study_topic: activeStudyTopic,
       }),
     });
     if (res.ok) {
@@ -174,10 +185,10 @@ function switchTab(newUrl, newTitle) {
     durationSeconds = Math.round((now - currentTab.startTime) / 1000);
   }
 
-  // Record the previous tab as an event
-  if (currentTab.url && durationSeconds > 0) {
+  // Record the previous tab as an event (only once the user has consented)
+  if (canSend() && currentTab.url && durationSeconds > 0) {
     pendingEvents.push({
-      url: currentTab.url,
+      url: sanitizeUrl(currentTab.url),
       domain: currentTab.domain,
       title: currentTab.title,
       duration_seconds: durationSeconds,
@@ -185,17 +196,6 @@ function switchTab(newUrl, newTitle) {
       timestamp: currentTab.startTime ? new Date(currentTab.startTime).toISOString() : new Date().toISOString(),
     });
     chrome.storage.local.set({ pending_events: pendingEvents });
-  }
-
-  // Capture search query semantics
-  const query = extractSearchQuery(newUrl);
-  if (query) {
-    chrome.storage.local.set({ 
-      temporary_study_topic: {
-        query: query,
-        timestamp: Date.now()
-      }
-    });
   }
 
   // Update current tab
@@ -236,18 +236,9 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
 
 // ── Event flushing ──────────────────────────────────────────────────────────
 
-async function getAuthToken() {
-  if (authToken) return authToken;
-  const stored = await chrome.storage.local.get(["auth_token"]);
-  authToken = stored.auth_token || null;
-  return authToken;
-}
-
 async function flushEvents() {
-  if (pendingEvents.length === 0) return;
-
-  const tok = await getAuthToken();
-  if (!tok) return; // Can't send without auth
+  await restored;
+  if (pendingEvents.length === 0 || !canSend()) return;
 
   const batch = [...pendingEvents];
   pendingEvents = [];
@@ -256,10 +247,7 @@ async function flushEvents() {
   try {
     const res = await fetch(`${API_BASE}/events/batch`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${tok}`,
-      },
+      headers: authHeaders(),
       body: JSON.stringify(batch),
     });
     
@@ -284,21 +272,38 @@ async function flushEvents() {
 
 // ── Intervention checking ───────────────────────────────────────────────────
 
-async function checkIntervention() {
-  // Always get the ACTUAL active tab from Chrome (don't rely on in-memory state
-  // because the service worker gets killed/restarted by Chrome MV3)
-  const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
-
-  if (!activeTab?.url || activeTab.url.startsWith("chrome://") ||
-      activeTab.url.startsWith("chrome-extension://") ||
-      activeTab.url.startsWith("about:")) {
-    return;
+/** Inject the overlay (if needed) into a tab and show an intervention from either delivery path. */
+async function showIntervention(tabId, data) {
+  rememberIntervention(data.intervention_id);
+  try {
+    await chrome.scripting.executeScript({ target: { tabId }, files: ["content.js"] });
+    await chrome.scripting.insertCSS({ target: { tabId }, files: ["intervention.css"] });
+  } catch (e) {
+    // Already injected, or a page we may not script (chrome://, the Web Store)
   }
+  await new Promise((r) => setTimeout(r, 150));
+  try {
+    await chrome.tabs.sendMessage(tabId, {
+      type: "INTERVENTION",
+      level: data.level,
+      message: data.message,
+      urgency: data.urgency,
+    });
+  } catch (e) {
+    console.warn("[AdaptiFocus] Failed to show intervention:", e);
+  }
+}
+
+async function checkIntervention() {
+  await restored;
+  if (!canSend()) return;
+
+  // Always ask Chrome for the active tab: MV3 may have restarted this worker.
+  const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!activeTab?.url || !/^https?:/.test(activeTab.url)) return;
 
   const domain = extractDomain(activeTab.url);
   if (!domain) return;
-
-  const tok = await getAuthToken();
 
   // Use in-memory time if tab matches, otherwise assume 30s (one alarm cycle)
   let timeOnCurrent = 30;
@@ -306,7 +311,6 @@ async function checkIntervention() {
     timeOnCurrent = Math.round((Date.now() - currentTab.startTime) / 1000);
   }
 
-  // Restore session from storage if needed
   let sessionId = currentTab.sessionId;
   if (!sessionId) {
     const stored = await chrome.storage.local.get(["active_session_id"]);
@@ -314,62 +318,21 @@ async function checkIntervention() {
   }
 
   try {
-    const headers = { "Content-Type": "application/json" };
-    if (tok) {
-      headers["Authorization"] = `Bearer ${tok}`;
-    }
-
     const response = await fetch(`${API_BASE}/interventions/check`, {
       method: "POST",
-      headers: headers,
+      headers: authHeaders(),
       body: JSON.stringify({
-        current_url: activeTab.url,
+        current_url: sanitizeUrl(activeTab.url),
         current_domain: domain,
         current_title: activeTab.title || "",
         time_on_current_seconds: timeOnCurrent,
         session_id: sessionId,
       }),
     });
+    if (!response.ok) return;
 
     const result = await response.json();
-    console.log("[AdaptiFocus] Intervention check:", domain, "=>", result.should_intervene, result.level);
-
-    if (result.should_intervene) {
-      console.log("[AdaptiFocus] Intervention triggered! Sending to tab:", activeTab.id, activeTab.url);
-
-      const msg = {
-        type: "INTERVENTION",
-        level: result.level,
-        message: result.message,
-        urgency: result.distraction_score,
-      };
-
-      // Always inject content script first to ensure it's loaded
-      try {
-        await chrome.scripting.executeScript({
-          target: { tabId: activeTab.id },
-          files: ["content.js"],
-        });
-        await chrome.scripting.insertCSS({
-          target: { tabId: activeTab.id },
-          files: ["intervention.css"],
-        });
-        console.log("[AdaptiFocus] Content script injected into tab:", activeTab.id);
-      } catch (injectErr) {
-        console.log("[AdaptiFocus] Injection skipped:", injectErr.message);
-      }
-
-      // Small delay to let content script initialize
-      await new Promise(r => setTimeout(r, 200));
-
-      // Now send the message
-      try {
-        await chrome.tabs.sendMessage(activeTab.id, msg);
-        console.log("[AdaptiFocus] ✅ Intervention message sent!");
-      } catch (sendErr) {
-        console.error("[AdaptiFocus] ❌ Failed to send message:", sendErr);
-      }
-    }
+    if (result.should_intervene) await showIntervention(activeTab.id, result);
   } catch (e) {
     console.warn("[AdaptiFocus] Intervention check failed:", e);
   }
@@ -378,65 +341,46 @@ async function checkIntervention() {
 // ── WebSocket Real-Time Connection ──────────────────────────────────────────
 
 const WS_URL = API_BASE.replace("https://", "wss://").replace("http://", "ws://") + "/ws";
+const WS_AUTH_REJECTED = 4003;
 let ws = null;
 let wsReconnectTimer = null;
 let wsConnected = false;
 
 function connectWebSocket() {
-  if (!authToken) return;
+  if (!canSend()) return;
   if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+  clearTimeout(wsReconnectTimer);
 
   try {
-    ws = new WebSocket(`${WS_URL}?token=${authToken}`);
+    ws = new WebSocket(WS_URL);
 
-    ws.onopen = () => {
-      wsConnected = true;
-      console.log("[AdaptiFocus] WebSocket connected");
-      // Start heartbeat
-      if (wsReconnectTimer) clearTimeout(wsReconnectTimer);
-    };
+    // The token travels in the first message, never in the URL (URLs end up in logs).
+    ws.onopen = () => ws.send(JSON.stringify({ type: "auth", token: authToken }));
 
     ws.onmessage = async (event) => {
       try {
         const msg = JSON.parse(event.data);
-
-        if (msg.type === "intervention" && msg.data) {
-          // Server pushed an intervention — show it immediately
-          console.log("[AdaptiFocus] WS intervention push:", msg.data.level);
+        if (msg.type === "auth_ok") {
+          wsConnected = true;
+        } else if (msg.type === "intervention" && msg.data) {
           const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
-          if (activeTab?.id) {
-            try {
-              await chrome.scripting.executeScript({ target: { tabId: activeTab.id }, files: ["content.js"] });
-              await chrome.scripting.insertCSS({ target: { tabId: activeTab.id }, files: ["intervention.css"] });
-            } catch (e) { /* already injected */ }
-            await new Promise(r => setTimeout(r, 150));
-            chrome.tabs.sendMessage(activeTab.id, {
-              type: "INTERVENTION",
-              level: msg.data.level,
-              message: msg.data.message,
-              urgency: msg.data.urgency,
-            });
-          }
-        }
-
-        if (msg.type === "pong") {
-          // Heartbeat response — connection is alive
+          if (activeTab?.id) await showIntervention(activeTab.id, msg.data);
         }
       } catch (e) {
         console.warn("[AdaptiFocus] WS message parse error:", e);
       }
     };
 
-    ws.onclose = () => {
+    ws.onclose = (event) => {
       wsConnected = false;
-      console.log("[AdaptiFocus] WebSocket closed, reconnecting in 5s...");
-      wsReconnectTimer = setTimeout(connectWebSocket, 5000);
+      ws = null;
+      // A rejected token will not get better by retrying; the popup re-authenticates.
+      if (event.code !== WS_AUTH_REJECTED && canSend()) {
+        wsReconnectTimer = setTimeout(connectWebSocket, 5000);
+      }
     };
 
-    ws.onerror = () => {
-      wsConnected = false;
-      ws.close();
-    };
+    ws.onerror = () => ws?.close();
   } catch (e) {
     console.warn("[AdaptiFocus] WebSocket connection failed:", e);
     wsReconnectTimer = setTimeout(connectWebSocket, 10000);
@@ -449,9 +393,6 @@ setInterval(() => {
     ws.send(JSON.stringify({ type: "ping" }));
   }
 }, 25000);
-
-// Connect on startup if we have a token
-if (authToken) connectWebSocket();
 
 // ── Alarms for periodic tasks ───────────────────────────────────────────────
 // Chrome minimum alarm interval is 0.5 minutes (30 seconds)
