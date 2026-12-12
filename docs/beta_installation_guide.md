@@ -4,7 +4,7 @@ Thank you for trying out AdaptiFocus!
 
 During the beta, AdaptiFocus is installed from a GitHub release zip using Chrome's "Load unpacked" option. An unlisted Chrome Web Store listing is coming later. Installation takes about **2 minutes**.
 
-> **Privacy:** Nothing is sent until you sign in and agree to the consent screen. After that, AdaptiFocus sends the website domain, the page address with URL parameters removed (e.g. `https://www.youtube.com/watch`), the page title, when each visit started and how long it lasted, your study sessions and session topics, interventions and your responses, any corrections you submit, and your Google name, email, account ID and profile picture URL. It does **not** collect page text, form inputs, passwords, keystrokes, screenshots, or Google search queries. Data is kept until you delete it with **Delete my data** in the extension. Full details: [privacy policy](../extension/privacy_policy.html).
+> **Privacy:** Nothing is sent until you sign in and agree to the consent screen. After that, AdaptiFocus sends the website domain, the page address with URL parameters removed (e.g. `https://www.youtube.com/watch`), the page title, when each visit started and how long it lasted, your study sessions and session topics, interventions and your responses, any corrections you submit, and your Google name, email, account ID and profile picture URL. It does **not** collect page text, form inputs, passwords, keystrokes, screenshots, or Google search queries. Data is kept until you delete it with **Delete my data** in the extension. Full details: [privacy policy](../extension-legacy/privacy_policy.html).
 
 ---
 

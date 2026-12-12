@@ -10,7 +10,7 @@ A Chrome extension that helps students stay focused during online study sessions
 - **Multi-Agent System** — Context Agent, Pattern Agent, and Intervention Agent work together for intelligent decision-making
 - **Graduated Interventions** — Gentle nudges → stronger reminders → focus prompts, adapting to your behavior
 - **Real-Time Analytics** — Track focus time, distraction patterns, and study session progress
-- **Consent-Based Collection** — After sign-in and consent, sends domain, page address without URL parameters, page title, and visit timing; never page text, form inputs, keystrokes, or search queries. Users can delete their data from the extension. See the [privacy policy](extension/privacy_policy.html).
+- **Consent-Based Collection** — After sign-in and consent, sends domain, page address without URL parameters, page title, and visit timing; never page text, form inputs, keystrokes, or search queries. Users can delete their data from the extension. See the [privacy policy](extension-legacy/privacy_policy.html).
 
 ## 🏗️ Architecture
 
@@ -40,11 +40,11 @@ research_project/
 │   ├── database/         # SQLAlchemy models (PostgreSQL/SQLite)
 │   ├── ml/               # ML pipeline (Random Forest, feature extraction)
 │   └── tests/            # pytest test suite (28 tests)
-├── extension/            # Chrome Extension (Manifest V3)
-│   ├── background.js     # Service worker (tab tracking, event flush)
-│   ├── content.js        # Intervention overlay injection
-│   ├── popup/            # Extension popup (login, stats, session control)
-│   └── manifest.json     # Extension manifest
+├── extension/            # AdaptiFocus 3.0: local-first extension (TypeScript, WXT)
+│   ├── src/core/         # Pure decision logic (classifier cascade, nudge ladder)
+│   ├── src/storage/      # IndexedDB visit store
+│   └── src/entrypoints/  # Service worker (and, next, popup, overlay, insights)
+├── extension-legacy/     # Frozen 2.1.0 server-based extension (Manifest V3, vanilla JS)
 ├── dashboard/            # React + Vite analytics dashboard
 │   └── src/components/   # Charts, timeline, focus metrics
 ├── paper/                # LaTeX research paper
@@ -63,7 +63,7 @@ uvicorn main:app --reload
 
 ### Extension
 1. Go to `chrome://extensions/` → Enable Developer Mode
-2. Click **Load Unpacked** → Select `extension/` folder
+2. Click **Load Unpacked** → Select `extension-legacy/` folder
 3. Click the 🎯 icon → **Dev Login** (for local testing)
 
 ### Dashboard
