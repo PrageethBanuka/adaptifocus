@@ -4,17 +4,29 @@ The local-first rewrite of the AdaptiFocus extension (Phase 1), built with
 [WXT](https://wxt.dev) next to the legacy `extension/`, which keeps shipping
 untouched until the cutover.
 
-Today it runs the ported agents in **shadow mode**: the background worker
-tracks the focused tab, and when a visit ends it classifies it and stores a
-visit record, including the intervention v2 would have shown, in IndexedDB.
-Nothing is shown and nothing leaves the device: no popup, no content script, no
-network calls. Permissions: `tabs` and `storage` only, no host permissions.
+It runs the ported agents in **shadow mode**: the background worker tracks the
+focused tab and, when a visit ends, classifies it and stores a visit record
+(including the intervention v2 would have shown) in IndexedDB. Nothing is shown
+on pages yet and nothing leaves the device: no network calls.
+
+**Sessions** (B2) are running: start one from the address bar with
+`f [25|50|open] <smallest next step>` (`f park <thought>` parks a thought).
+Blocks, breaks, the wrap-up and stand-up prompts come as system notifications,
+and the toolbar badge shows the minutes left. Time with another app in front or
+away from the computer is tracked separately. Onboarding opens on install.
+
+Permissions: `tabs`, `storage`, `alarms`, `idle`, `notifications`; page access
+(`<all_urls>`) is optional and requested in onboarding, only for the page fade (B4).
 
 ```
-src/core/       pure TS port of backend/agents (no browser APIs, no Date; ESLint enforces it)
-src/storage/    VisitStore on IndexedDB (idb)
-src/entrypoints/background.ts   tab events → coordinate() → VisitStore
-tests/golden/   golden vectors generated from the Python agents
+src/core/          pure TS (no browser APIs, no Date; ESLint enforces it):
+                   ported agents, session state machine, omnibox parser, wellbeing
+src/storage/       IndexedDB (visits, sessions) and storage.local (settings, active session)
+src/background/    session controller and address-bar handler
+src/entrypoints/   background worker, onboarding page
+src/ui/base.css    design tokens (look B, light and dark)
+src/copy.ts        every sentence shown outside HTML; tests/copy.test.ts bans blame words
+tests/golden/      golden vectors generated from the Python agents
 ```
 
 ## Scripts
@@ -28,6 +40,7 @@ tests/golden/   golden vectors generated from the Python agents
 | `npm run lint`      | ESLint, including the `src/core/` purity rule        |
 | `npm test`          | Vitest: golden parity, priors diff, units            |
 | `npm run golden`    | Regenerate `tests/golden/*.json` from the Python agents |
+| `node scripts/gen-icons.mjs` | Redraw `public/icon/*.png`                  |
 
 ## Golden vectors
 

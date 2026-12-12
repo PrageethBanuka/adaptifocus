@@ -1,0 +1,97 @@
+/* Look B, "Quiet Companion". Tokens from the canvas Spec artboard: 4 px grid,
+   system font, opaque surfaces, sea for action, ember only for shapes and
+   ember-text for small labels. Every text colour here is at least 4.5:1 on its surface. */
+:root {
+  color-scheme: light dark;
+  --paper: #f3f0e9;
+  --card: #fbfaf6;
+  --field: #ffffff;
+  --ink: #10202a;
+  --ink-2: #4f616b;
+  --sea: #1d8478;
+  --sea-text: #156a60;
+  --sea-tint: #e6f2ef;
+  --on-sea: #ffffff;
+  --ember: #b5603b;
+  --ember-text: #9a4f2f;
+  --hairline: rgba(16, 32, 42, 0.1);
+  --hairline-strong: rgba(16, 32, 42, 0.16);
+  --focus-ring: 0 0 0 3px rgba(29, 132, 120, 0.35);
+
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px; --s12: 48px;
+  --r-input: 10px; --r-button: 12px; --r-card: 16px;
+
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font: 15px/21px var(--font);
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0f191e;
+    --card: #16232a;
+    --field: #1c2b33;
+    --ink: #e9eff1;
+    --ink-2: #a9b8bf;
+    --sea: #3fae9e;
+    --sea-text: #6fd0c1;
+    --sea-tint: #173a36;
+    --on-sea: #06231f;
+    --ember: #d9825c;
+    --ember-text: #e9a283;
+    --hairline: rgba(233, 239, 241, 0.1);
+    --hairline-strong: rgba(233, 239, 241, 0.18);
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2, h3, p { margin: 0; }
+button, input, textarea, select { font: inherit; color: inherit; }
+
+/* Type scale */
+.t-display { font-size: 28px; line-height: 32px; letter-spacing: -0.02em; font-weight: 650; }
+.t-title { font-size: 20px; line-height: 26px; letter-spacing: -0.01em; font-weight: 600; }
+.t-body { font-size: 15px; line-height: 21px; }
+.t-label { font-size: 14px; line-height: 20px; font-weight: 600; }
+.t-small { font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.muted { color: var(--ink-2); }
+
+/* Buttons: 44 tall (40 compact), 12 radius, press 0.97 for 100 ms */
+.btn {
+  height: 44px; padding: 0 var(--s4); border-radius: var(--r-button);
+  border: 1px solid var(--hairline-strong); background: var(--field);
+  font-size: 15px; font-weight: 600; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+  transition: transform 100ms ease-out, background-color 160ms ease-out;
+}
+.btn:active { transform: scale(0.97); }
+.btn:focus-visible, .choice:focus-visible, .link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.btn-primary { background: var(--sea); border-color: var(--sea); color: var(--on-sea); }
+.btn-quiet { background: transparent; border-color: transparent; color: var(--ink-2); }
+.btn-compact { height: 40px; font-size: 14px; }
+
+.choice {
+  flex: 1; height: 44px; border-radius: var(--r-button); cursor: pointer;
+  border: 1px solid var(--hairline-strong); background: var(--field);
+  font-size: 15px; font-weight: 600;
+  transition: transform 100ms ease-out;
+}
+.choice:active { transform: scale(0.97); }
+.choice[aria-pressed='true'] { border-color: var(--sea); background: var(--sea-tint); color: var(--sea-text); }
+
+.link {
+  background: none; border: 0; padding: 0; cursor: pointer; border-radius: 4px;
+  color: var(--sea-text); font-weight: 600; font-size: 14px;
+}
+
+.card { background: var(--card); border-radius: var(--r-card); border: 1px solid var(--hairline); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; }
+  .btn:active, .choice:active { transform: none; }
+}
+
+[hidden] { display: none !important; }

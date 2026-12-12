@@ -1,6 +1,6 @@
 // Visit log in IndexedDB. Everything stays on this device.
-import { openDB, type DBSchema } from 'idb';
 import type { Classification, InterventionProposal } from '../core/contracts';
+import { openDb } from './db';
 
 export interface VisitRecord {
   id?: number;
@@ -18,13 +18,11 @@ export interface VisitRecord {
   priors_version: string;
   /** What v2 would have done. Shadow mode: stored, never shown. */
   shadow_decision: InterventionProposal;
+  /** The session running when the visit started (absent in records from before sessions). */
+  session_id?: string | null;
 }
 
 export type StoredVisit = VisitRecord & { id: number };
-
-interface Schema extends DBSchema {
-  visits: { key: number; value: VisitRecord; indexes: { by_start: number } };
-}
 
 export interface VisitStore {
   put(visit: VisitRecord): Promise<number>;
@@ -34,13 +32,8 @@ export interface VisitStore {
   since(iso: string): Promise<StoredVisit[]>;
 }
 
-export async function openVisitStore(name = 'adaptifocus'): Promise<VisitStore> {
-  const db = await openDB<Schema>(name, 1, {
-    upgrade(db) {
-      const visits = db.createObjectStore('visits', { keyPath: 'id', autoIncrement: true });
-      visits.createIndex('by_start', 'started_at_ms');
-    },
-  });
+export async function openVisitStore(name?: string): Promise<VisitStore> {
+  const db = await openDb(name);
 
   return {
     put: (visit) => db.put('visits', visit),
