@@ -17,6 +17,8 @@ backend/data/
 *.db
 *.pkl
 *.csv
+# Hand-labelled evaluation set: titles, rater labels, resolutions and gold are committed
+!research/eval/*.csv
 
 # Node
 node_modules/
