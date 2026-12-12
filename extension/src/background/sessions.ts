@@ -8,6 +8,7 @@ import {
   beginBlock,
   beginBreak,
   endSession,
+  focusMs,
   nextWakeAt,
   setPresence,
   startSession,
@@ -16,7 +17,8 @@ import {
   type SessionEvent,
   type StartInput,
 } from '../core/session';
-import { badgeFor } from '../core/toolbar';
+import { badgeFor, ringFor } from '../core/toolbar';
+import { setToolbarIcon } from './icon';
 import type { Request, State } from '../messages';
 import {
   getActiveSession,
@@ -26,6 +28,7 @@ import {
   park,
   setActiveSession,
   setNextStart,
+  unpark,
 } from '../storage/sessions';
 import { getSettings, updateSettings } from '../storage/settings';
 
@@ -44,6 +47,14 @@ const NOTIFY_PREFIX = 'adaptifocus:';
 
 const uuid = () => crypto.randomUUID();
 
+/** Focus time today (local day): finished sessions plus the running one. */
+async function todayFocusMs(session: Session | null, outsideCounts: boolean, now: number): Promise<number> {
+  const midnight = new Date(now).setHours(0, 0, 0, 0);
+  const finished = await (await openSessionStore()).since(midnight);
+  const live = session ? focusMs(session, now, outsideCounts) : 0;
+  return finished.reduce((sum, s) => sum + focusMs(s, now, outsideCounts), live);
+}
+
 async function state(now = Date.now()): Promise<State> {
   const [session, settings, parked, nextStart] = await Promise.all([
     getActiveSession(),
@@ -51,7 +62,8 @@ async function state(now = Date.now()): Promise<State> {
     getParked(),
     getNextStart(),
   ]);
-  return { session, settings, parked, nextStart, now };
+  const today = await todayFocusMs(session, settings.outsideCountsAsFocus, now);
+  return { session, settings, parked, nextStart, now, todayFocusMs: today };
 }
 
 async function notify(kind: string, content: { title: string; message: string; button?: string }): Promise<void> {
@@ -87,6 +99,7 @@ async function render(session: Session | null, now: number): Promise<void> {
   const badge = badgeFor(session, now);
   await browser.action.setBadgeText({ text: badge.text });
   await browser.action.setBadgeBackgroundColor({ color: COLORS[badge.tone] });
+  await setToolbarIcon(ringFor(session, now));
 }
 
 /** Save the session, keep alarms and badge in step with it. */
@@ -156,7 +169,9 @@ export async function presenceChanged(presence: Presence, now = Date.now(), sinc
   const session = await getActiveSession();
   if (!session) return;
   const at = Math.min(now, Math.max(session.presence_since_ms, since));
-  await setActiveSession(setPresence(session, presence, at));
+  const next = setPresence(session, presence, at);
+  await setActiveSession(next);
+  if (next !== session) await render(next, now);
 }
 
 /** Handle a validated request from an extension page. */
@@ -183,6 +198,9 @@ export async function handle(request: Request, now = Date.now()): Promise<State>
     }
     case 'park':
       await parkThought(request.text, now);
+      break;
+    case 'unpark':
+      await unpark(request.id);
       break;
     case 'state':
       break;

@@ -9,10 +9,13 @@ focused tab and, when a visit ends, classifies it and stores a visit record
 (including the intervention v2 would have shown) in IndexedDB. Nothing is shown
 on pages yet and nothing leaves the device: no network calls.
 
-**Sessions** (B2) are running: start one from the address bar with
+**Sessions** (B2) are running. Click the toolbar icon for the popup (start a
+session, see the timer, park a thought, take a break, end with an outcome and a
+note for next time), or start one from the address bar with
 `f [25|50|open] <smallest next step>` (`f park <thought>` parks a thought).
 Blocks, breaks, the wrap-up and stand-up prompts come as system notifications,
-and the toolbar badge shows the minutes left. Time with another app in front or
+and the toolbar icon is the timer: a ring that fills each minute (ember on
+breaks, dashed while another app is in front) with the minutes left on the badge. Time with another app in front or
 away from the computer is tracked separately. Onboarding opens on install.
 
 Permissions: `tabs`, `storage`, `alarms`, `idle`, `notifications`; page access
@@ -23,7 +26,7 @@ src/core/          pure TS (no browser APIs, no Date; ESLint enforces it):
                    ported agents, session state machine, omnibox parser, wellbeing
 src/storage/       IndexedDB (visits, sessions) and storage.local (settings, active session)
 src/background/    session controller and address-bar handler
-src/entrypoints/   background worker, onboarding page
+src/entrypoints/   background worker, popup, onboarding page
 src/ui/base.css    design tokens (look B, light and dark)
 src/copy.ts        every sentence shown outside HTML; tests/copy.test.ts bans blame words
 tests/golden/      golden vectors generated from the Python agents
