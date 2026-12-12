@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Welcome to AdaptiFocus</title>
+    <link rel="stylesheet" href="../../ui/base.css" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <!-- 1 of 3 -->
+      <section class="card step" data-step="1" aria-labelledby="s1-title">
+        <header class="step-head">
+          <span class="t-small step-count">1 of 3</span>
+          <button class="link skip" type="button" data-action="skip">Skip setup</button>
+        </header>
+        <svg class="mark" width="56" height="56" viewBox="0 0 20 20" aria-hidden="true">
+          <circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6" />
+          <circle cx="10" cy="10" r="2.5" fill="currentColor" />
+        </svg>
+        <h1 id="s1-title" class="t-display">Focus help that stays on this device.</h1>
+        <p class="t-body muted">
+          AdaptiFocus notices when you drift during a session and helps you back. Pages are judged on this computer.
+          Nothing is sent anywhere, and there’s no account.
+        </p>
+        <fieldset class="group">
+          <legend class="t-label">Mostly, I’m…</legend>
+          <div class="row">
+            <button class="choice" type="button" data-mode="study" aria-pressed="true">Studying</button>
+            <button class="choice" type="button" data-mode="work" aria-pressed="false">Working</button>
+          </div>
+          <span class="t-small">Sets your first session to 25 or 50 minutes.</span>
+        </fieldset>
+        <button class="btn btn-primary next" type="button" data-action="next">Next</button>
+      </section>
+
+      <!-- 2 of 3 -->
+      <section class="card step" data-step="2" aria-labelledby="s2-title" hidden>
+        <header class="step-head">
+          <span class="t-small step-count">2 of 3</span>
+          <button class="link skip" type="button" data-action="skip">Skip setup</button>
+        </header>
+        <div class="preview" aria-hidden="true">
+          <div class="preview-line"></div>
+          <div class="preview-page">
+            <div class="preview-hero"></div>
+            <div class="preview-side"><div></div><div></div></div>
+          </div>
+          <div class="preview-ask"><span>Back to your step?</span><b>Back</b></div>
+        </div>
+        <h1 id="s2-title" class="t-display">Gentle, and you’re in charge.</h1>
+        <ul class="points t-body">
+          <li>You start every session. Nothing runs otherwise.</li>
+          <li>A distracting page fades to grey, then asks once.</li>
+          <li>It never blocks unless you choose strict mode.</li>
+          <li>Its wording changes over time, so it stays fresh.</li>
+        </ul>
+        <button class="btn btn-primary next" type="button" data-action="next">Next</button>
+      </section>
+
+      <!-- 3 of 3 -->
+      <section class="card step" data-step="3" aria-labelledby="s3-title" hidden>
+        <header class="step-head">
+          <span class="t-small step-count">3 of 3</span>
+        </header>
+        <h1 id="s3-title" class="t-display">Let nudges appear on pages?</h1>
+        <p class="t-body muted">
+          To fade a page, AdaptiFocus needs to see which page you’re on. It reads the title and address, on this device
+          only. Chrome will ask you to confirm.
+        </p>
+        <div class="row" data-permission-buttons>
+          <button class="btn btn-primary" type="button" data-action="allow">Allow</button>
+          <button class="btn" type="button" data-action="not-now">Not now</button>
+        </div>
+        <p class="t-small" data-permission-status role="status">You can change this later in Settings.</p>
+
+        <div class="try">
+          <span class="t-label">Try it now</span>
+          <div class="omnibox" aria-hidden="true">
+            <span class="omnibox-chip">AdaptiFocus</span>
+            <span class="omnibox-text">25 read chapter 6</span>
+          </div>
+          <span class="t-small">Type <kbd>f</kbd> and a space in the address bar, then your step.</span>
+        </div>
+        <button class="btn btn-primary next" type="button" data-action="done">Done</button>
+      </section>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

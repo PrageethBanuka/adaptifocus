@@ -7,6 +7,7 @@ import { PRIORS_VERSION } from '../src/core/priors';
 import { hourFromIso } from '../src/core/py';
 import { openVisitStore } from '../src/storage/visits';
 import { localIsoTimestamp } from '../src/time';
+import { stubMissingApis } from './helpers/browser';
 
 const T0 = Date.parse('2026-11-21T09:00:00Z');
 
@@ -14,6 +15,7 @@ describe('background', () => {
   beforeEach(() => {
     fakeBrowser.reset();
     globalThis.indexedDB = new IDBFactory();
+    stubMissingApis();
     vi.useFakeTimers({ toFake: ['Date'], now: T0 });
     background.main();
   });
