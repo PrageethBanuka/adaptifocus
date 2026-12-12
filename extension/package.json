@@ -19,6 +19,8 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@emnapi/core": "2.0.0-beta.2",
+    "@emnapi/runtime": "2.0.0-beta.2",
     "eslint": "10.14.0",
     "fake-indexeddb": "6.2.7",
     "typescript": "6.0.3",

@@ -76,3 +76,11 @@ stops differing.
   forms. TS returns `null` for those.
 - **URLs.** `pyHostname` checks bracketed IPv6 hosts only approximately and
   skips Python's NFKC netloc check.
+
+## Toolchain notes
+
+- Node 24 (see `.nvmrc`); CI reads the same file.
+- `@emnapi/core` and `@emnapi/runtime` are pinned dev dependencies only so that `npm ci`
+  works on Linux: Vite 8's bundler has a WebAssembly fallback package that requires this
+  pre-release, and npm leaves it out of lockfiles otherwise. They are never bundled into
+  the extension. Remove them once Rolldown depends on a stable `@emnapi`.
