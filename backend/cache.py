@@ -82,9 +82,9 @@ class _RedisCache:
         print(f"[Cache] Redis {operation} failed ({self._failure_count}/{_MAX_CONSECUTIVE_FAILURES}): {error}")
         if self._failure_count >= _MAX_CONSECUTIVE_FAILURES:
             self._degraded = True
-            print(f"[Cache] ⚠️  Too many Redis failures — permanently falling back to In-Memory cache.")
-            print(f"[Cache]    This usually means the Redis/Upstash database was deleted or is unreachable.")
-            print(f"[Cache]    Fix: remove REDIS_URL env var, or create a new Upstash database.")
+            print("[Cache] ⚠️  Too many Redis failures — permanently falling back to In-Memory cache.")
+            print("[Cache]    This usually means the Redis/Upstash database was deleted or is unreachable.")
+            print("[Cache]    Fix: remove REDIS_URL env var, or create a new Upstash database.")
 
     async def get(self, key: str) -> Optional[Any]:
         if self._degraded:
@@ -140,17 +140,17 @@ def _create_cache():
     redis_url = os.getenv("REDIS_URL")
     if redis_url:
         try:
-            print(f"[Cache] Attempting to connect to Redis...")
+            print("[Cache] Attempting to connect to Redis...")
             instance = _RedisCache(redis_url)
-            print(f"[Cache] Redis cache initialized (connection will be verified on first use).")
+            print("[Cache] Redis cache initialized (connection will be verified on first use).")
             return instance
         except Exception as e:
             print(f"[Cache] Redis initialization failed: {e}")
             if "rediss://" not in redis_url and "upstash.io" in redis_url:
-                print(f"[Cache] HINT: Upstash usually requires 'rediss://' (SSL) instead of 'redis://'.")
-            print(f"[Cache] Falling back to In-Memory cache.")
+                print("[Cache] HINT: Upstash usually requires 'rediss://' (SSL) instead of 'redis://'.")
+            print("[Cache] Falling back to In-Memory cache.")
     else:
-        print(f"[Cache] REDIS_URL not found. Using In-Memory fallback.")
+        print("[Cache] REDIS_URL not found. Using In-Memory fallback.")
     return _MemoryCache()
 
 

@@ -23,8 +23,8 @@ function App() {
   const [isAuthError, setIsAuthError] = useState(false)
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    const urlToken = params.get('token')
+    // The popup passes the token in the fragment, which is never sent to a server.
+    const urlToken = new URLSearchParams(window.location.hash.slice(1)).get('token')
     if (urlToken) {
       localStorage.setItem('adaptifocus_token', urlToken)
       window.history.replaceState({}, document.title, window.location.pathname)

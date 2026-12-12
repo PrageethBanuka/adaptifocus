@@ -1,55 +1,57 @@
 """Authentication — Google OAuth + JWT for AdaptiFocus."""
 
-import os
+import hmac
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 import jwt
 import requests
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, Header, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
-from config import JWT_SECRET, JWT_ALGORITHM, JWT_EXPIRE_HOURS
+from config import ADMIN_KEY, GOOGLE_CLIENT_ID, JWT_SECRET, JWT_ALGORITHM, JWT_EXPIRE_HOURS
 from database.db import get_db
 from database.models import User
 
-# Google OAuth config
-GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
 GOOGLE_TOKEN_INFO_URL = "https://oauth2.googleapis.com/tokeninfo"
+GOOGLE_USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo"
 
 security = HTTPBearer(auto_error=False)
 
 
-def verify_google_token(id_token: str) -> dict:
-    """Verify a Google ID token and return user info.
+def verify_google_token(access_token: str) -> dict:
+    """Verify a Google OAuth access token from chrome.identity and return the profile.
 
-    Returns: {"email": "...", "name": "...", "picture": "...", "sub": "..."}
+    The token must have been issued to our OAuth client (GOOGLE_CLIENT_ID, required in
+    production) for a verified email; the profile then comes from the userinfo endpoint.
     """
-    resp = requests.get(
-        GOOGLE_TOKEN_INFO_URL,
-        params={"id_token": id_token},
-        timeout=10,
-    )
-
-    if resp.status_code != 200:
+    info = requests.get(GOOGLE_TOKEN_INFO_URL, params={"access_token": access_token}, timeout=10)
+    if info.status_code != 200:
         raise HTTPException(401, "Invalid Google token")
+    token_info = info.json()
 
-    payload = resp.json()
-
-    # Verify the token is for our app (if client ID is configured)
-    if GOOGLE_CLIENT_ID and payload.get("aud") != GOOGLE_CLIENT_ID:
+    if GOOGLE_CLIENT_ID and token_info.get("aud") != GOOGLE_CLIENT_ID:
         raise HTTPException(401, "Token not issued for this application")
-
-    if payload.get("email_verified") != "true":
+    if str(token_info.get("email_verified")).lower() != "true":
         raise HTTPException(401, "Email not verified by Google")
 
+    resp = requests.get(
+        GOOGLE_USERINFO_URL, headers={"Authorization": f"Bearer {access_token}"}, timeout=10
+    )
+    if resp.status_code != 200:
+        raise HTTPException(401, "Could not read Google profile")
+    profile = resp.json()
+    if profile.get("sub") != token_info.get("sub"):
+        raise HTTPException(401, "Google token mismatch")
+
+    email = profile["email"]
     return {
-        "email": payload["email"],
-        "name": payload.get("name", payload["email"].split("@")[0]),
-        "picture": payload.get("picture", ""),
-        "google_id": payload["sub"],
+        "email": email,
+        "name": profile.get("name") or email.split("@")[0],
+        "picture": profile.get("picture", ""),
+        "google_id": profile["sub"],
     }
 
 
@@ -111,3 +113,11 @@ async def require_consent(user: User = Depends(require_user)) -> User:
             detail="Data collection consent is required",
         )
     return user
+
+
+async def require_admin(x_admin_key: str = Header(default="")) -> None:
+    """Require the X-Admin-Key header. Admin routes are disabled when ADMIN_KEY is unset."""
+    if not ADMIN_KEY:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Admin access is disabled")
+    if not hmac.compare_digest(x_admin_key.encode(), ADMIN_KEY.encode()):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Invalid admin key")

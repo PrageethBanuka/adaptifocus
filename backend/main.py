@@ -1,168 +1,120 @@
 """AdaptiFocus Backend — FastAPI entry point."""
 
 import os
-from fastapi import FastAPI
+import tomllib
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 from starlette.requests import Request
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
-import asyncio
-from database.db import init_db
-from config import validate_settings
+from agents.context_agent import ContextAgent
+from api.auth import require_consent
+from api.models.schemas import ClassifyRequest
 from api.routes import events, interventions, sessions, analytics, auth, admin, ml, streaks, reports, ws
+from config import validate_settings
+from database.db import init_db
+from database.models import User
+from rate_limiter import limiter, RATE_CLASSIFY
 
-# ── Sentry Error Monitoring ──────────────────────────────────────────────────
-# Why: In production, errors can happen silently. Sentry catches unhandled
-# exceptions, groups them by root cause, and alerts you with full stack traces.
-#
-# How to set up:
-#   1. Go to sentry.io → Create project (Python / FastAPI)
-#   2. Copy your DSN (looks like: https://abc123@o456.ingest.sentry.io/789)
-#   3. Set SENTRY_DSN env var in Render → your backend → Environment
-#   4. That's it — errors will appear in your Sentry dashboard automatically.
+# Single source of truth for the API version: backend/pyproject.toml
+VERSION = tomllib.loads((Path(__file__).parent / "pyproject.toml").read_text())["project"]["version"]
 
-SENTRY_DSN = os.getenv("SENTRY_DSN")
+
+def _env_list(name: str) -> list[str]:
+    return [item.strip() for item in os.getenv(name, "").split(",") if item.strip()]
+
+
+# ── Sentry error monitoring (enabled when SENTRY_DSN is set) ─────────────────
 
 def filter_sentry_events(event, hint):
-    """Filter out expected network drops and minor noise from Sentry alerts."""
-    if 'exc_info' in hint:
-        exc_type, exc_value, tb = hint['exc_info']
-        
-        # Check if it's a websocket ConnectionClosedError
-        if exc_type.__name__ == "ConnectionClosedError":
-            # 1011 = Internal Error (often caused by 'keepalive ping timeout')
-            # 1000 = Normal Closure
-            # 1001 = Going Away (Tab closed)
-            # 1006 = Abnormal Closure (Network dropped)
-            if hasattr(exc_value, 'code') and exc_value.code in [1000, 1001, 1006, 1011]:
-                return None  # Returning None drops the event completely
-                
+    """Drop expected WebSocket disconnects (normal close, tab closed, network drop)."""
+    if "exc_info" in hint:
+        exc_type, exc_value, _ = hint["exc_info"]
+        if exc_type.__name__ == "ConnectionClosedError" and getattr(exc_value, "code", None) in {1000, 1001, 1006, 1011}:
+            return None
     return event
 
-if SENTRY_DSN:
+
+if os.getenv("SENTRY_DSN"):
     import sentry_sdk
+
     sentry_sdk.init(
-        dsn=SENTRY_DSN,
-        traces_sample_rate=1.0,        # 100% of requests get performance tracing
-        profiles_sample_rate=0.1,      # 10% get CPU profiling
+        dsn=os.getenv("SENTRY_DSN"),
+        traces_sample_rate=float(os.getenv("SENTRY_TRACES_SAMPLE_RATE", "0.1")),
         environment=os.getenv("ENVIRONMENT", "production"),
-        release=f"adaptifocus@0.3.0",
-        before_send=filter_sentry_events
+        release=f"adaptifocus@{VERSION}",
+        before_send=filter_sentry_events,
     )
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    validate_settings()
+    await init_db()
+    yield
 
 
 app = FastAPI(
     title="AdaptiFocus API",
     description=(
-        "AI-driven adaptive attention management system for academic "
-        "digital wellbeing. Provides event ingestion, multi-agent "
-        "intervention decisions, study session management, and analytics."
+        "Adaptive attention management for study sessions: event ingestion, "
+        "intervention decisions, study sessions and analytics."
     ),
-    version="0.3.0",
+    version=VERSION,
+    lifespan=lifespan,
 )
 
-# ── Proxy IP Resolution ──────────────────────────────────────────────────────
-# Fixes slowapi rate limiting behind Render/Heroku load balancers so it tracks
-# actual user IPs instead of banning the single proxy IP.
-from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
-app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=["*"])
+# Trust X-Forwarded-* only from the configured proxies (set "*" behind Render's load balancer).
+app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=_env_list("FORWARDED_ALLOW_IPS") or ["127.0.0.1"])
 
-# ── CORS ─────────────────────────────────────────────────────────────────────
-# Why: allow_origins=["*"] lets ANY website call your API, which is dangerous.
-# In production, only your dashboard and extension should be allowed.
-#
-# Chrome extensions use origin "chrome-extension://<extension-id>".
-# The dashboard is deployed at a known Render URL.
-# Extra origins can be added via CORS_ORIGINS env var (comma-separated).
-
-_default_origins = [
-    "https://adaptifocus-dashboard.onrender.com",  # Production dashboard
-    "http://localhost:5173",                         # Vite dev server
-    "http://localhost:3000",                         # Alternative dev server
+# Only the dashboard and our own extension IDs may call the API from a browser.
+ALLOWED_ORIGINS = [
+    "https://adaptifocus-dashboard.onrender.com",
+    "http://localhost:5173",
+    "http://localhost:3000",
+    *_env_list("CORS_ORIGINS"),
+    *(f"chrome-extension://{ext_id}" for ext_id in _env_list("EXTENSION_IDS")),
 ]
-
-# Merge with any extra origins from environment
-_extra = os.getenv("CORS_ORIGINS", "")
-ALLOWED_ORIGINS = _default_origins + [o.strip() for o in _extra.split(",") if o.strip()]
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
-    allow_origin_regex=r"^chrome-extension://.*$",  # Allow ALL extension IDs
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# ── Rate Limiting ────────────────────────────────────────────────────────────
-# Why: Without rate limits, a single bad actor or buggy extension can
-# flood the API with thousands of requests, overloading the DB and server.
-# slowapi returns HTTP 429 (Too Many Requests) when limits are exceeded.
-
-from slowapi import _rate_limit_exceeded_handler
-from slowapi.errors import RateLimitExceeded
-from rate_limiter import limiter, RATE_CLASSIFY
-
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
-# Register routers
-app.include_router(auth.router)
-app.include_router(events.router)
-app.include_router(interventions.router)
-app.include_router(sessions.router)
-app.include_router(analytics.router)
-app.include_router(admin.router)
-app.include_router(ml.router)
-app.include_router(streaks.router)
-app.include_router(reports.router)
-app.include_router(ws.router)
+for router_module in (auth, events, interventions, sessions, analytics, admin, ml, streaks, reports, ws):
+    app.include_router(router_module.router)
 
-
-async def _retrain_loop():
-    """Background task: retrain ML model every 24 hours."""
-    from ml.retrain import retrain
-    while True:
-        await asyncio.sleep(86400)  # 24 hours
-        try:
-            await retrain()
-        except Exception as e:
-            print(f"[Scheduler] Retrain failed: {e}")
-
-
-@app.on_event("startup")
-async def on_startup():
-    """Initialize database and start background tasks."""
-    validate_settings()
-    await init_db()
-    asyncio.create_task(_retrain_loop())
+_context_agent = ContextAgent()
 
 
 @app.get("/")
 def root():
-    return {
-        "name": "AdaptiFocus API",
-        "version": "0.3.0",
-        "status": "running",
-        "docs": "/docs",
-    }
+    return {"name": "AdaptiFocus API", "version": VERSION, "status": "running", "docs": "/docs"}
 
 
 @app.post("/classify")
 @limiter.limit(RATE_CLASSIFY)
-def classify_page(request: Request, data: dict):
-    """Classify a page as study, distraction, or neutral using Context Agent."""
-    from agents.context_agent import ContextAgent
-    agent = ContextAgent()
-    result = agent.analyze({
-        "current_url": data.get("url", ""),
-        "current_domain": data.get("domain", ""),
-        "current_title": data.get("title", ""),
-        "study_topic": data.get("study_topic"),
-        "session_active": data.get("session_active", False),
-        "recent_domains": data.get("recent_domains", []),
+def classify_page(request: Request, data: ClassifyRequest, _user: User = Depends(require_consent)):
+    """Classify a page as study, distraction or neutral (signed-in users who consented only)."""
+    return _context_agent.analyze({
+        "current_url": data.url,
+        "current_domain": data.domain,
+        "current_title": data.title,
+        "study_topic": data.study_topic,
+        "session_active": data.session_active,
+        "recent_domains": [],
     })
-    return result
-
 
 
 @app.get("/health")

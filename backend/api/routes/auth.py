@@ -8,12 +8,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy import func, delete
 from sqlalchemy.exc import IntegrityError
+from starlette.concurrency import run_in_threadpool
 
 from database.db import get_db
 from database.models import User
 from api.auth import verify_google_token, create_token, require_user
 from config import DEV_MODE
-from rate_limiter import limiter, RATE_AUTH, RATE_STANDARD
+from rate_limiter import limiter, RATE_AUTH
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -21,7 +22,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 # ── Schemas ──────────────────────────────────────────────────────────────────
 
 class GoogleAuthRequest(BaseModel):
-    id_token: str
+    access_token: str  # OAuth access token from chrome.identity.getAuthToken
 
 class ConsentRequest(BaseModel):
     consent_given: bool
@@ -55,7 +56,7 @@ class UserProfile(BaseModel):
 async def google_signin(request: Request, req: GoogleAuthRequest, db: AsyncSession = Depends(get_db)):
     """Sign in with Google. Creates account on first login."""
     # Verify the Google token
-    google_info = verify_google_token(req.id_token)
+    google_info = await run_in_threadpool(verify_google_token, req.access_token)
     email = google_info["email"]
 
     # Find or create user
@@ -207,13 +208,15 @@ async def delete_my_data(
     user: User = Depends(require_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Delete all data for current user (GDPR)."""
-    from database.models import BrowsingEvent, StudySession, Intervention, UserPattern
+    """Delete the account and everything linked to it (GDPR art. 17)."""
+    from database.models import (
+        BrowsingEvent, FocusStreak, Intervention, StudySession, UserFeedback, UserPattern,
+    )
 
-    await db.execute(delete(BrowsingEvent).filter(BrowsingEvent.user_id == user.id))
-    await db.execute(delete(Intervention).filter(Intervention.user_id == user.id))
-    await db.execute(delete(StudySession).filter(StudySession.user_id == user.id))
-    await db.execute(delete(UserPattern).filter(UserPattern.user_id == user.id))
+    # Children first (events and interventions reference sessions), then the account itself.
+    for model in (BrowsingEvent, Intervention, UserPattern, UserFeedback, FocusStreak, StudySession):
+        await db.execute(delete(model).filter(model.user_id == user.id))
+    await db.execute(delete(User).filter(User.id == user.id))
     await db.commit()
 
     return {"status": "ok", "message": "All your data has been deleted"}

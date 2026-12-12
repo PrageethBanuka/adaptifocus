@@ -1,6 +1,5 @@
 import json
 from datetime import datetime, timedelta
-import asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy import delete

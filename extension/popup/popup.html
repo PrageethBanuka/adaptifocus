@@ -14,12 +14,13 @@
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
       </div>
       <h1>AdaptiFocus</h1>
-      <p class="subtitle">AI Study Focus Manager</p>
+      <p class="subtitle">Study Focus Manager</p>
     </div>
 
     <div class="card">
-      <p class="welcome-text">Track your study habits and get personalized focus nudges powered by AI.</p>
-      <button id="dev-login-btn" class="btn btn-secondary" style="margin-top:8px; display:none;">Get Started</button>
+      <p class="welcome-text">Track your study habits and get gentle, graduated focus nudges.</p>
+      <button id="google-signin-btn" class="btn btn-google">Sign in with Google</button>
+      <button id="dev-login-btn" class="btn btn-secondary" style="margin-top:8px; display:none;">Local dev login</button>
       <div id="dev-login-fields" style="display:none; margin-top:12px;">
         <input type="text" id="dev-name" placeholder="Your Name" class="input-field" style="margin-bottom:8px;">
         <input type="email" id="dev-email" placeholder="Your Email" class="input-field" style="margin-bottom:8px;">
@@ -45,12 +46,13 @@
     <div class="card">
       <div id="consent-user" class="consent-user"></div>
       <p class="consent-text">
-        AdaptiFocus collects <strong>domain names</strong> and <strong>time spent</strong>
-        on websites to help you understand your study habits.
+        After you agree, AdaptiFocus sends the <strong>site</strong>, the <strong>page address without
+        its parameters</strong>, the <strong>page title</strong> and <strong>time spent</strong> to our server
+        to classify study vs. distraction and show you insights.
       </p>
       <p class="consent-text" style="margin-top:8px">
-        We <strong>never</strong> read page content, passwords, or personal data.
-        You can delete your data at any time.
+        It never reads page text, what you type, passwords or your searches.
+        You can delete your data at any time from this popup.
       </p>
       <a href="../privacy_policy.html" target="_blank" class="privacy-link">Read Full Privacy Policy</a>
       <button id="consent-btn" class="btn btn-primary" style="margin-top:16px">I Agree — Start Tracking</button>
@@ -133,6 +135,7 @@
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/></svg>
         Dashboard
       </a>
+      <a href="#" id="delete-data" class="footer-link">Delete my data</a>
       <a href="#" id="logout-btn" class="footer-link">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
         Logout
@@ -140,6 +143,7 @@
     </div>
   </div>
 
+  <script src="../config.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AdaptiFocus — AI Study Focus Manager",
-  "version": "1.0.0",
+  "version": "2.1.0",
   "description": "AI-driven adaptive attention management for students. Detects distraction patterns and provides smart nudges to keep you focused.",
   "permissions": [
     "tabs",

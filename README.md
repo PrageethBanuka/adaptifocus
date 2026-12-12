@@ -1,16 +1,16 @@
-# 🎯 AdaptiFocus — AI-Driven Adaptive Attention Management
+# 🎯 AdaptiFocus — Adaptive Attention Management
 
-An intelligent Chrome extension that helps students stay focused during online study sessions using AI-powered context-aware classification and graduated micro-interventions.
+A Chrome extension that helps students stay focused during online study sessions using context-aware classification (domain lists plus page-title keyword rules) and graduated micro-interventions.
 
 > **Research Project** — Built as part of an academic study on adaptive attention management for digital wellbeing.
 
 ## ✨ Key Features
 
-- **Context-Aware AI Classification** — Unlike simple domain blockers, AdaptiFocus analyzes page content to distinguish between educational YouTube lectures and distraction videos
+- **Context-Aware Classification** — Unlike simple domain blockers, AdaptiFocus analyses page titles (not page content) to distinguish between educational YouTube lectures and distraction videos
 - **Multi-Agent System** — Context Agent, Pattern Agent, and Intervention Agent work together for intelligent decision-making
 - **Graduated Interventions** — Gentle nudges → stronger reminders → focus prompts, adapting to your behavior
 - **Real-Time Analytics** — Track focus time, distraction patterns, and study session progress
-- **Privacy-First** — Only tracks domains and time, never page content
+- **Consent-Based Collection** — After sign-in and consent, sends domain, page address without URL parameters, page title, and visit timing; never page text, form inputs, keystrokes, or search queries. Users can delete their data from the extension. See the [privacy policy](extension/privacy_policy.html).
 
 ## 🏗️ Architecture
 
@@ -20,8 +20,8 @@ An intelligent Chrome extension that helps students stay focused during online s
 │  (Manifest V3)   │     │  ┌──────────┐ ┌───────────────┐  │
 │  • Tab Tracking   │     │  │ Context  │ │ Pattern       │  │
 │  • Popup UI       │     │  │ Agent    │ │ Classifier    │  │
-│  • Interventions  │     │  │ (NLP)    │ │ (Random Forest│  │
-│  • Google Auth    │     │  └──────────┘ │  94.3% acc)   │  │
+│  • Interventions  │     │  │ (rules)  │ │ (experimental │  │
+│  • Google Auth    │     │  └──────────┘ │  baseline)    │  │
 └──────────────────┘     │               └───────────────┘  │
                           │  ┌──────────┐ ┌───────────────┐  │
 ┌──────────────────┐     │  │Interven- │ │ Analytics     │  │
@@ -86,7 +86,7 @@ AdaptiFocus uses title-based keyword analysis to override domain classification:
 ## 🧪 Experiment Design
 
 Users are randomly assigned to one of three groups:
-- **Adaptive** — Full AI-powered graduated interventions
+- **Adaptive** — Full graduated interventions
 - **Static Block** — Simple domain blocking
 - **Control** — Tracking only, no interventions
 
@@ -101,19 +101,16 @@ Users are randomly assigned to one of three groups:
 | Component | Technology |
 |---|---|
 | Backend | Python, FastAPI, SQLAlchemy |
-| ML | scikit-learn (Random Forest, 94.3% CV accuracy) |
+| ML | scikit-learn (experimental Random Forest baseline) |
 | Database | PostgreSQL (prod) / SQLite (dev) |
 | Extension | Chrome Manifest V3, vanilla JS |
 | Dashboard | React, Vite, Recharts |
 | Auth | Google OAuth + JWT |
-| Deployment | Railway, Docker |
+| Deployment | Render, Docker |
 
-## 📊 ML Performance
+## 📊 ML Status
 
-Trained on Kaggle browsing behavior dataset:
-- **Model**: Random Forest (100 trees, max depth 10)
-- **Cross-Validation Accuracy**: 94.3%
-- **Features**: 10 behavioral features (distraction ratio, session patterns, etc.)
+The session-pattern model (Random Forest) is an experimental baseline trained on rule-derived labels, so its scores do not measure real-world accuracy and no accuracy figure is claimed. Live classification uses domain lists and keyword rules on the server; no third-party AI service is used. The baseline is being replaced by a benchmarked on-device classifier.
 
 ## 📄 License
 

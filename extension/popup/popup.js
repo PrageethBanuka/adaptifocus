@@ -1,8 +1,7 @@
 /**
- * AdaptiFocus Popup — Google Sign-In + Dashboard
+ * AdaptiFocus Popup — Google Sign-In, consent, session control and today's stats.
+ * API_BASE, DASHBOARD_URL, IS_LOCAL_API and sanitizeUrl come from ../config.js.
  */
-
-const API_BASE = "https://adaptifocus.onrender.com"; // Change for production
 
 let token = null;
 let user = null;
@@ -20,24 +19,21 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   // Buttons
-  // document.getElementById("google-signin-btn").addEventListener("click", googleSignIn);
+  document.getElementById("google-signin-btn").addEventListener("click", googleSignIn);
   document.getElementById("dev-login-btn").addEventListener("click", devLogin);
   document.getElementById("consent-btn").addEventListener("click", handleConsent);
   document.getElementById("start-session").addEventListener("click", startSession);
   document.getElementById("stop-session").addEventListener("click", stopSession);
   document.getElementById("logout-btn").addEventListener("click", handleLogout);
-  // document.getElementById("delete-data").addEventListener("click", handleDeleteData);
+  document.getElementById("delete-data").addEventListener("click", handleDeleteData);
   document.getElementById("open-dashboard").addEventListener("click", (e) => {
     e.preventDefault();
-    if (token) {
-      chrome.tabs.create({ url: `https://adaptifocus-dashboard.onrender.com?token=${token}` });
-    } else {
-      chrome.tabs.create({ url: "https://adaptifocus-dashboard.onrender.com" });
-    }
+    // The fragment is never sent to a server or written to access logs.
+    chrome.tabs.create({ url: token ? `${DASHBOARD_URL}#token=${token}` : DASHBOARD_URL });
   });
 
-  // Always show dev login (backend DEV_MODE controls whether it works)
-  document.getElementById("dev-login-btn").style.display = "block";
+  // Passwordless dev login is only offered against a local backend.
+  if (IS_LOCAL_API) document.getElementById("dev-login-btn").style.display = "block";
   document.getElementById("dev-submit-btn").addEventListener("click", devSubmit);
   document.getElementById("dev-signup-btn").addEventListener("click", devSignup);
 });
@@ -73,33 +69,15 @@ async function googleSignIn() {
     const res = await fetch(`${API_BASE}/auth/google`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id_token: authToken }),
+      body: JSON.stringify({ access_token: authToken }),
     });
 
     if (!res.ok) {
-      const err = await res.json();
+      const err = await res.json().catch(() => ({}));
       return showError(err.detail || "Sign-in failed");
     }
 
-    const data = await res.json();
-    token = data.access_token;
-    user = {
-      id: data.user_id,
-      username: data.username,
-      email: data.email,
-      group: data.experiment_group,
-    };
-
-    await chrome.storage.local.set({ auth_token: token, user_data: user });
-    chrome.runtime.sendMessage({ type: "AUTH_UPDATE", token, user });
-
-    if (data.is_new_user) {
-      showView("consent");
-      const consentUser = document.getElementById("consent-user");
-      consentUser.innerHTML = `<strong>Welcome, ${user.username}!</strong><br><span style="color:#888">${user.email}</span>`;
-    } else {
-      await checkAuth();
-    }
+    await handleLoginSuccess(await res.json());
   } catch (e) {
     showError(e.message || "Google Sign-In failed");
   }
@@ -189,62 +167,83 @@ async function devSignup() {
 async function handleLoginSuccess(data) {
   token = data.access_token;
   user = { id: data.user_id, username: data.username, email: data.email, group: data.experiment_group };
-  await chrome.storage.local.set({ auth_token: token, user_data: user });
-  chrome.runtime.sendMessage({ type: "AUTH_UPDATE", token, user });
-  showView("main");
-  document.getElementById("user-name").textContent = user.username;
-  loadStats();
-  loadCurrentTab();
+  await chrome.storage.local.set({ auth_token: token, user_data: user, consent_given: false });
+  await checkAuth();
 }
 
 // ── Auth State ──────────────────────────────────────────────────────────
 
 async function checkAuth() {
-  // Show main view immediately from cached data
-  if (token && user) {
-    showView("main");
-    document.getElementById("user-name").textContent = user.username || "User";
-    loadStats();
-    loadCurrentTab();
-  }
+  // Cached consent lets the popup open instantly; otherwise wait for the server.
+  const { consent_given } = await chrome.storage.local.get("consent_given");
+  if (consent_given && user) showMain();
 
-  // Verify token in background (don't block UI)
   try {
     const res = await fetch(`${API_BASE}/auth/me`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (res.status === 401) {
-      // Token is actually invalid — force re-login
       await handleLogout();
       return;
     }
-    if (!res.ok) return; // Server error — keep cached session
+    if (!res.ok) {
+      if (!consent_given) showError("Server unavailable. Try again in 30s.");
+      return;
+    }
 
     const profile = await res.json();
+    await setConsent(Boolean(profile.consent_given));
     if (!profile.consent_given) {
-      showView("consent");
-      const consentUser = document.getElementById("consent-user");
-      consentUser.innerHTML = `<strong>${profile.username}</strong><br><span style="color:#888">${profile.email}</span>`;
-    } else if (profile.picture) {
+      showConsent(profile);
+      return;
+    }
+    if (!consent_given) showMain();
+    if (profile.picture) {
       const avatar = document.getElementById("user-avatar");
       avatar.src = profile.picture;
       avatar.style.display = "block";
     }
   } catch (e) {
-    // Network error (cold start) — keep cached session, don't force login
+    // Network error (cold start) — keep a consented cached session, don't force login
     console.warn("[AdaptiFocus] Auth check failed (backend may be waking up):", e);
+    if (!consent_given) showError("Cannot reach the server. Try again in 30s.");
   }
 }
 
+function showMain() {
+  showView("main");
+  document.getElementById("user-name").textContent = user?.username || "User";
+  loadStats();
+  loadCurrentTab();
+}
+
+function showConsent(profile) {
+  showView("consent");
+  const el = document.getElementById("consent-user");
+  el.replaceChildren();
+  const name = document.createElement("strong");
+  name.textContent = profile.username;
+  const email = document.createElement("span");
+  email.style.color = "#888";
+  email.textContent = profile.email;
+  el.append(name, document.createElement("br"), email);
+}
+
+/** Store consent locally and tell the service worker, which sends nothing without it. */
+async function setConsent(given) {
+  await chrome.storage.local.set({ consent_given: given });
+  chrome.runtime.sendMessage({ type: "AUTH_UPDATE", token, consentGiven: given });
+}
+
 async function handleConsent() {
-  await fetch(`${API_BASE}/auth/consent`, {
+  const res = await fetch(`${API_BASE}/auth/consent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: JSON.stringify({ consent_given: true }),
   });
-  showView("main");
-  document.getElementById("user-name").textContent = user?.username || "User";
-  loadStats();
+  if (!res.ok) return showError("Could not save consent. Please try again.");
+  await setConsent(true);
+  showMain();
 }
 
 async function handleLogout(e) {
@@ -260,19 +259,21 @@ async function handleLogout(e) {
   } catch (e) { /* ignore */ }
 
   token = null; user = null;
-  await chrome.storage.local.remove(["auth_token", "user_data"]);
-  chrome.runtime.sendMessage({ type: "AUTH_UPDATE", token: null, user: null });
+  await chrome.storage.local.remove(["auth_token", "user_data", "consent_given"]);
+  chrome.runtime.sendMessage({ type: "AUTH_UPDATE", token: null, consentGiven: false });
   showView("login");
 }
 
 async function handleDeleteData(e) {
   e.preventDefault();
   if (!confirm("This will permanently delete ALL your data. Continue?")) return;
-  await fetch(`${API_BASE}/auth/data`, {
+  const res = await fetch(`${API_BASE}/auth/data`, {
     method: "DELETE",
     headers: { Authorization: `Bearer ${token}` },
   });
+  if (!res.ok) return showError("Could not delete your data. Please try again.");
   alert("All your data has been deleted.");
+  await handleLogout();
 }
 
 // ── Stats ───────────────────────────────────────────────────────────────
@@ -315,9 +316,9 @@ async function loadCurrentTab() {
     // Always classify the CURRENT tab directly — never use stale storage
     const res = await fetch(`${API_BASE}/classify`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({
-        url: tab.url,
+        url: sanitizeUrl(tab.url),
         domain: domain,
         title: tab.title || "",
       }),

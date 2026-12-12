@@ -6,7 +6,6 @@ from skl2onnx import convert_sklearn
 from skl2onnx.common.data_types import FloatTensorType
 
 import sys
-import os
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 from ml.feature_extractor import feature_names
 
