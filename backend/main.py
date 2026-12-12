@@ -1,7 +1,9 @@
 """AdaptiFocus Backend — FastAPI entry point."""
 
 import os
+import tomllib
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -19,7 +21,8 @@ from database.db import init_db
 from database.models import User
 from rate_limiter import limiter, RATE_CLASSIFY
 
-VERSION = "2.1.0"
+# Single source of truth for the API version: backend/pyproject.toml
+VERSION = tomllib.loads((Path(__file__).parent / "pyproject.toml").read_text())["project"]["version"]
 
 
 def _env_list(name: str) -> list[str]:
