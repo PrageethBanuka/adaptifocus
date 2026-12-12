@@ -12,7 +12,7 @@ uvicorn main:app --reload --port 8000
 ### Load extension in Chrome
 1. Open Chrome → `chrome://extensions/`
 2. Enable **Developer mode** (toggle top-right)
-3. Click **"Load unpacked"** → Select the `extension/` folder
+3. Click **"Load unpacked"** → Select the `extension-legacy/` folder
 4. Click the AdaptiFocus icon in the toolbar
 5. Click **"🔧 Dev Login (Local Testing)"** → You're logged in!
 
@@ -36,7 +36,7 @@ npm run dev
 1. Go to [Chrome Developer Dashboard](https://chrome.google.com/webstore/devconsole)
 2. Click **"New Item"**
 3. Upload `extension.zip` (at project root)
-4. Fill in store listing (copy from `extension/store_listing.md`)
+4. Fill in store listing (copy from `extension-legacy/store_listing.md`)
 5. **Don't publish yet** — just save as draft
 6. Copy the **Extension ID** from the dashboard URL
 
@@ -49,7 +49,7 @@ npm run dev
 6. Copy the **Client ID** (looks like `xxx.apps.googleusercontent.com`)
 
 ### 2c. Update & Republish
-1. In `extension/manifest.json`, replace `YOUR_GOOGLE_CLIENT_ID` with your Client ID
+1. In `extension-legacy/manifest.json`, replace `YOUR_GOOGLE_CLIENT_ID` with your Client ID
 2. In `popup/popup.js`, change `API_BASE` to your deployed server URL
 3. Re-zip: `cd extension && zip -r ../extension.zip . -x ".*" "store_listing.md"`
 4. Re-upload to Chrome Web Store

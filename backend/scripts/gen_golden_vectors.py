@@ -1,11 +1,11 @@
-"""Generate golden vectors for the extension-next TypeScript port of the agents.
+"""Generate golden vectors for the extension TypeScript port of the agents.
 
 Runs the Python agents (the reference implementation) on deterministic inputs
 (hand-picked edge cases plus a seeded grid) and writes one JSON file per suite
-to extension-next/tests/golden/. Each case carries two outputs:
+to extension/tests/golden/. Each case carries two outputs:
 
     expected     agents with the unified domain priors monkeypatched in
-                 (extension-next/src/core/priors/domain-priors.json)
+                 (extension/src/core/priors/domain-priors.json)
     expected_v2  agents exactly as they are in this checkout
 
 Output is deterministic: no timestamps, fixed seeds, one case per line.
@@ -26,8 +26,8 @@ from typing import Any, Callable, Iterator
 
 BACKEND = Path(__file__).resolve().parents[1]
 REPO = BACKEND.parent
-PRIORS_PATH = REPO / "extension-next" / "src" / "core" / "priors" / "domain-priors.json"
-OUT_DIR = REPO / "extension-next" / "tests" / "golden"
+PRIORS_PATH = REPO / "extension" / "src" / "core" / "priors" / "domain-priors.json"
+OUT_DIR = REPO / "extension" / "tests" / "golden"
 SEED = 20261121
 
 # Gemini must never be reachable from the reference run.

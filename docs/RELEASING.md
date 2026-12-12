@@ -52,5 +52,5 @@ Never promote a beta build in place on the public listing.
 ## History before this guide
 
 Versions before 3.0 were inconsistent (manifest 1.0.0 shipped inside zips named 2.0.x, an API
-reporting 0.3.0). They are recorded as they happened in `extension/CHANGELOG.md` and
+reporting 0.3.0). They are recorded as they happened in `extension-legacy/CHANGELOG.md` and
 `backend/CHANGELOG.md`; git history is not rewritten.
