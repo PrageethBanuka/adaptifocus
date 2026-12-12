@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>AdaptiFocus</title>
+    <link rel="stylesheet" href="../../ui/base.css" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="popup">
+      <header class="head">
+        <b class="brand">AdaptiFocus</b>
+        <span class="t-small" data-today></span>
+      </header>
+
+      <!-- No session: start one -->
+      <form class="view" data-view="idle" novalidate>
+        <button class="note" type="button" data-note hidden>
+          <span class="muted">Last time you said: </span><b data-note-text></b>
+        </button>
+        <label class="field">
+          <span class="t-title">What’s the smallest next step?</span>
+          <input class="input" data-step type="text" maxlength="140" autocomplete="off" placeholder="e.g. outline section 2" />
+        </label>
+        <div class="chips" role="group" aria-label="Session length">
+          <button class="chip" type="button" data-minutes="25" aria-pressed="false">25 min</button>
+          <button class="chip" type="button" data-minutes="50" aria-pressed="false">50 min</button>
+          <button class="chip" type="button" data-minutes="open" aria-pressed="false">Open</button>
+        </div>
+        <details class="plan">
+          <summary class="t-small">If I drift… <span class="plan-add">add a plan</span></summary>
+          <div class="chips" role="group" aria-label="If I drift">
+            <button class="chip" type="button" data-drift="close_tab" aria-pressed="false">Close tab</button>
+            <button class="chip" type="button" data-drift="park" aria-pressed="false">Park it</button>
+            <button class="chip" type="button" data-drift="break_early" aria-pressed="false">Break early</button>
+          </div>
+        </details>
+        <button class="btn btn-primary" type="submit" data-start>
+          <span data-start-label>Start</span><kbd class="enter">Enter</kbd>
+        </button>
+        <p class="t-small" data-error role="alert" hidden></p>
+        <footer class="foot t-small">
+          <span>Nothing leaves this device.</span>
+          <span>Tip: type <kbd>f</kbd> and a space in the address bar to start from there.</span>
+        </footer>
+      </form>
+
+      <!-- Focus block running -->
+      <section class="view" data-view="focus" hidden>
+        <div class="status"><span class="dot"></span><span data-status></span></div>
+        <div class="clock">
+          <span class="timer" data-timer>0:00</span>
+          <span class="step" data-step-text></span>
+        </div>
+        <form class="park" data-park-form>
+          <input class="input" data-park type="text" maxlength="140" autocomplete="off" placeholder="Park a thought for later" aria-label="Park a thought for later" />
+        </form>
+        <div class="row">
+          <button class="btn btn-compact" type="button" data-action="break">Take a break</button>
+          <button class="btn btn-compact btn-quiet" type="button" data-action="end">End session</button>
+        </div>
+      </section>
+
+      <!-- On a break -->
+      <section class="view" data-view="break" hidden>
+        <div class="status ember"><span class="dot"></span><span data-status></span></div>
+        <div class="clock">
+          <span class="timer" data-timer>0:00</span>
+          <span class="t-body muted">Stand up, look out a window, get some water.</span>
+        </div>
+        <div class="row">
+          <button class="btn btn-compact" type="button" data-action="resume">Start next block</button>
+          <button class="btn btn-compact btn-quiet" type="button" data-action="end">End session</button>
+        </div>
+      </section>
+
+      <!-- Break over, waiting for a tap -->
+      <section class="view" data-view="ready" hidden>
+        <div class="status ember"><span class="dot"></span><span data-status></span></div>
+        <div class="clock">
+          <span class="t-small">Next up</span>
+          <span class="step" data-step-text></span>
+        </div>
+        <button class="btn btn-primary" type="button" data-action="resume">Start next block</button>
+        <button class="btn btn-compact btn-quiet" type="button" data-action="end">End session</button>
+      </section>
+
+      <!-- Ending: outcome and the note for next time -->
+      <form class="view" data-view="end" hidden novalidate>
+        <h1 class="t-title">How did it go?</h1>
+        <div class="chips" role="group" aria-label="How did it go">
+          <button class="chip" type="button" data-outcome="done" aria-pressed="false">Done</button>
+          <button class="chip" type="button" data-outcome="partly" aria-pressed="false">Partly</button>
+          <button class="chip" type="button" data-outcome="not_today" aria-pressed="false">Not today</button>
+        </div>
+        <label class="field">
+          <span class="t-label">Where will next-you start?</span>
+          <input class="input" data-next type="text" maxlength="140" autocomplete="off" placeholder="Optional, e.g. fix the second proof" />
+          <span class="t-small">It’ll be waiting next time you open this.</span>
+        </label>
+        <div class="row">
+          <button class="btn btn-primary" type="submit">Save and end</button>
+          <button class="btn btn-quiet" type="button" data-action="back">Back</button>
+        </div>
+      </form>
+
+      <details class="parked" data-parked hidden>
+        <summary class="t-small" data-parked-summary></summary>
+        <ul data-parked-list></ul>
+      </details>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

@@ -43,3 +43,18 @@ export const onboardingCopy = {
   allowed: 'Allowed. Distracting pages can fade during a session.',
   declined: 'No problem. You’ll get the toolbar dot and a notification instead. You can change this in Settings.',
 } as const;
+
+export const popupCopy = {
+  today: (duration: string) => `Today ${duration}`,
+  startEnds: (time: string) => `Start · ends ${time}`,
+  startOpen: 'Start',
+  needStep: 'Write one small step first, like “outline section 2”.',
+  focusTimed: (block: number, minutes: number, time: string) => `Block ${block} · ${minutes} min · ends ${time}`,
+  focusOpen: (block: number, minutes: number) => `Block ${block} · open · ${minutes} min in`,
+  breakEnds: (time: string) => `Break · ends ${time}`,
+  breakOver: 'Break’s over',
+  parkedCount: (n: number) => (n === 1 ? '1 thought parked for later' : `${n} thoughts parked for later`),
+  parkPlaceholder: 'Park a thought for later',
+  parkedJust: 'Parked. It’ll be here after the session.',
+  remove: (text: string) => `Remove “${text}”`,
+} as const;

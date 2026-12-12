@@ -116,11 +116,23 @@ describe('sessions in the background', () => {
     expect(s).toMatchObject({ browser_ms: 10 * MIN, outside_ms: 5 * MIN, presence_since_ms: T0 + 15 * MIN });
   });
 
-  it('parks thoughts', async () => {
+  it('parks thoughts and removes them', async () => {
     await send(startRequest());
     await send({ type: 'park', text: '  email the TA ' });
-    expect((await getParked()).map((t) => t.text)).toEqual(['email the TA']);
-    expect((await getParked())[0]?.session_id).toBe((await getActiveSession())?.id);
+    const [thought] = await getParked();
+    expect(thought).toMatchObject({ text: 'email the TA', session_id: (await getActiveSession())?.id });
+    const response = await send({ type: 'unpark', id: thought!.id });
+    expect(response.ok && response.state.parked).toEqual([]);
+  });
+
+  it("reports today's focus time across finished and running sessions", async () => {
+    await send(startRequest());
+    vi.setSystemTime(T0 + 20 * MIN);
+    await send({ type: 'session.end', outcome: 'done', nextStart: null });
+    await send(startRequest());
+    vi.setSystemTime(T0 + 30 * MIN);
+    const response = await send({ type: 'state' });
+    expect(response.ok && response.state.todayFocusMs).toBe(30 * MIN);
   });
 
   it('tags visits with the running session', async () => {

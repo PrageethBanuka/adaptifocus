@@ -12,6 +12,7 @@ export const Request = z.discriminatedUnion('type', [
   z.object({ type: z.literal('session.break') }),
   z.object({ type: z.literal('session.resume') }),
   z.object({ type: z.literal('park'), text: z.string().trim().min(1).max(140) }),
+  z.object({ type: z.literal('unpark'), id: z.string() }),
   z.object({ type: z.literal('state') }),
 ]);
 export type Request = z.input<typeof Request>;
@@ -23,6 +24,8 @@ export interface State {
   nextStart: string | null;
   /** The background's clock, so pages draw timers from the same instant. */
   now: number;
+  /** Focus time today, finished sessions plus the running one. */
+  todayFocusMs: number;
 }
 
 export type Response = { ok: true; state: State } | { ok: false; error: string };

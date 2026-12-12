@@ -42,5 +42,6 @@ export function stubMissingApis(): Stubs {
     stubs.defaultSuggestion = s;
   });
   b.notifications!.create = vi.fn(async (id: string) => id);
+  b.action!.setIcon = vi.fn(async () => {});
   return stubs;
 }
