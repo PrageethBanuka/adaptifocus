@@ -1,0 +1,89 @@
+name: Beta bug
+description: Report a problem with the AdaptiFocus 3.x beta.
+title: "[Beta] "
+labels: ["bug", "beta"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for testing the beta. The beta keeps everything on your device and sends nothing to us, so this report is the only way we hear about problems.
+
+        Please do not include browsing history, visited addresses or exported data. Privacy or security problems go through private reporting: see [SECURITY.md](https://github.com/PrageethBanuka/adaptifocus/blob/main/SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: Beta version
+      description: In chrome://extensions, the version under "AdaptiFocus BETA".
+      placeholder: "3.0.0-beta.4"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and operating system
+      placeholder: "Chrome 143 on Windows 11"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Install or update
+        - Focus session
+        - Nudge or overlay
+        - Classification (a site was sorted wrongly)
+        - Insights or history
+        - Settings
+        - Export or delete data
+        - Speed or memory
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: For a wrongly sorted site, give the site's domain (for example youtube.com) and what kind of page it was, not the full address.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often does it happen?
+      options:
+        - Every time
+        - Sometimes
+        - Once so far
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. …
+        2. …
+    validations:
+      required: false
+  - type: textarea
+    id: console
+    attributes:
+      label: Errors from the extension (optional)
+      description: In chrome://extensions, turn on Developer mode, click "service worker" under AdaptiFocus BETA and copy any red errors. Check they contain no addresses or titles you want to keep private.
+      render: text
+    validations:
+      required: false
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I have not pasted browsing history, visited addresses, exported data or tokens into this issue.
+          required: true

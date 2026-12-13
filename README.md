@@ -112,6 +112,13 @@ Users are randomly assigned to one of three groups:
 
 The session-pattern model (Random Forest) is an experimental baseline trained on rule-derived labels, so its scores do not measure real-world accuracy and no accuracy figure is claimed. Live classification uses domain lists and keyword rules on the server; no third-party AI service is used. The baseline is being replaced by a benchmarked on-device classifier.
 
+## 🤝 Contributing and security
+
+- [Contributing guide](CONTRIBUTING.md): setup per component, commit style, privacy rules
+- [Quality checklist](docs/QUALITY_CHECKLIST.md): what every pull request and release passes
+- [Security policy](SECURITY.md): report vulnerabilities privately
+- [Code of conduct](CODE_OF_CONDUCT.md)
+
 ## 📄 License
 
 MIT
