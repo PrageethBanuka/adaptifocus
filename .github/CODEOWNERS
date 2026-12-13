@@ -1,0 +1,13 @@
+# Code owners are requested for review automatically.
+# Docs: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+# Later matching patterns take precedence. Add maintainers to the sensitive paths below as the team grows.
+
+*                       @PrageethBanuka
+
+# Privacy- and security-critical paths
+/extension/wxt.config.ts    @PrageethBanuka
+/extension/src/storage/     @PrageethBanuka
+/backend/api/               @PrageethBanuka
+/.github/                   @PrageethBanuka
+/SECURITY.md                @PrageethBanuka
+/.coderabbit.yaml           @PrageethBanuka
