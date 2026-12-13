@@ -7,6 +7,7 @@ import type { IfDrift, Minutes, Outcome } from '../../core/session';
 import { clockFor, formatDuration, formatTimer } from '../../core/toolbar';
 import { suggestedMinutes } from '../../core/wellbeing';
 import { send, type Request, type State } from '../../messages';
+import { addRule } from '../../storage/rules';
 
 const $ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel)!;
 const $$ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => [
@@ -30,7 +31,10 @@ function press(group: HTMLElement[], active: HTMLElement | null): void {
 
 async function request(req: Request): Promise<void> {
   try {
-    state = await send(req);
+    // Every reply carries the active tab's verdict, so the page card stays current.
+    const next = await send(req.type === 'state' ? { type: 'page.current' } : req);
+    if (next.page === undefined) next.page = (await send({ type: 'page.current' })).page;
+    state = next;
     offset = state.now - Date.now();
     render();
   } catch (error) {
@@ -102,9 +106,24 @@ function renderClock(): void {
   if (c.remainingMs === 0) void request({ type: 'state' });
 }
 
+function renderPage(s: State, shown: View): void {
+  const card = $('[data-page]');
+  const page = s.page;
+  card.hidden = !page || (shown !== 'idle' && shown !== 'focus');
+  if (!page) return;
+  const work = s.settings.mode === 'work';
+  for (const el of $$('[data-page-domain]')) el.textContent = page.domain;
+  $('[data-page-verdict]').textContent = copy.verdict(page.classification, work, page.tier === 'rule');
+  $('[data-page-dot]').dataset.tone = page.classification;
+  $('[data-label-word]').textContent = copy.studyWord(work);
+  const chips = $$<HTMLButtonElement>('[data-label]');
+  press(chips, chips.find((c) => c.dataset.label === page.classification) ?? null);
+}
+
 function render(): void {
   if (!state) return;
   const shown = view();
+  renderPage(state, shown);
   for (const v of $$('[data-view]')) v.hidden = v.dataset.view !== shown;
   $('[data-today]').textContent = copy.today(formatDuration(state.todayFocusMs));
   for (const el of $$('[data-step-text]')) el.textContent = state.session?.next_step ?? '';
@@ -201,7 +220,31 @@ document.addEventListener('click', (event) => {
     ending = false;
     render();
   }
+  if (action === 'insights') {
+    void browser.tabs.create({ url: browser.runtime.getURL('/insights.html') }).then(() => window.close());
+  }
+  if (action === 'correct') {
+    const box = $('[data-correct]');
+    box.hidden = !box.hidden;
+    $('[data-action="correct"]').setAttribute('aria-expanded', String(!box.hidden));
+  }
 });
+
+// Correct the active tab's label: a rule for pages like this one, or the whole site.
+for (const chip of $$<HTMLButtonElement>('[data-label]')) {
+  chip.addEventListener('click', () => {
+    const page = state?.page;
+    if (!page) return;
+    const scope = $<HTMLInputElement>('input[name="scope"]:checked').value;
+    void addRule({
+      id: crypto.randomUUID(),
+      domain: page.domain,
+      title_key: scope === 'page' && page.title_key ? page.title_key : null,
+      label: chip.dataset.label as 'study' | 'neutral' | 'distraction',
+      created_at_ms: Date.now(),
+    }).then(() => request({ type: 'state' }));
+  });
+}
 
 // Keep in step with changes made elsewhere (address bar, notifications, alarms).
 browser.storage.onChanged.addListener((changes, area) => {

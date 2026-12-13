@@ -20,6 +20,8 @@ export interface VisitRecord {
   shadow_decision: InterventionProposal;
   /** The session running when the visit started (absent in records from before sessions). */
   session_id?: string | null;
+  /** The user's rule that decided the label, if any. */
+  rule_id?: string | null;
 }
 
 export type StoredVisit = VisitRecord & { id: number };

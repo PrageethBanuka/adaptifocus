@@ -39,6 +39,29 @@ export const notificationCopy = {
   }),
 } as const;
 
+export const insightsCopy = {
+  headline: (focus: string, sessions: number, longestDay: string | null) =>
+    `${focus} of focus across ${sessions} ${sessions === 1 ? 'session' : 'sessions'}.` +
+    (longestDay ? ` ${longestDay} was your longest stretch.` : ''),
+  headlineEmpty: 'No sessions yet this week. Your first one is a click away on the toolbar icon.',
+  focusDays: (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`,
+  steps: (done: number, partly: number) => `${done} done, ${partly} partly`,
+  stepsNote: (notToday: number) =>
+    notToday > 0
+      ? `${notToday} “not today”. That’s information, not a verdict.`
+      : 'Counted from how you ended each session.',
+  best: (from: string, to: string) => `You focus best ${from}–${to}`,
+  bestEmpty: 'Your best hours show up after a few sessions',
+  outcome: { done: 'Done', partly: 'Partly', not_today: 'Not today', none: 'No answer' },
+  running: 'Running',
+  share: (pct: number | null) => (pct === null ? '–' : `${Math.round(pct * 100)}%`),
+  reviewCount: (n: number) => `${n} ${n === 1 ? 'page' : 'pages'}`,
+  byYou: 'your label',
+  deleteConfirm:
+    'Delete all AdaptiFocus data from this browser? Sessions, labels, parked thoughts and settings go, and this can’t be undone.',
+  deleted: 'Everything is deleted.',
+} as const;
+
 export const onboardingCopy = {
   allowed: 'Allowed. Distracting pages can fade during a session.',
   declined: 'No problem. You’ll get the toolbar dot and a notification instead. You can change this in Settings.',
@@ -57,4 +80,11 @@ export const popupCopy = {
   parkPlaceholder: 'Park a thought for later',
   parkedJust: 'Parked. It’ll be here after the session.',
   remove: (text: string) => `Remove “${text}”`,
+  verdict: (label: 'study' | 'distraction' | 'neutral', work: boolean, byYou: boolean) => {
+    const word = label === 'study' ? (work ? 'work' : 'study') : label;
+    if (byYou) return `· you labelled it ${word}`;
+    if (label === 'study') return `looks like ${word}`;
+    return label === 'distraction' ? 'looks like a distraction' : 'looks neutral';
+  },
+  studyWord: (work: boolean) => (work ? 'Work' : 'Study'),
 } as const;

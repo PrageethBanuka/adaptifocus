@@ -11,7 +11,28 @@
       <header class="head">
         <b class="brand">AdaptiFocus</b>
         <span class="t-small" data-today></span>
+        <button class="link" type="button" data-action="insights">Insights</button>
       </header>
+
+      <!-- The page in the active tab, and a way to correct its label -->
+      <section class="page" data-page hidden>
+        <div class="page-row">
+          <span class="page-dot" data-page-dot></span>
+          <span class="page-text"><b data-page-domain></b> <span data-page-verdict></span></span>
+          <button class="link" type="button" data-action="correct" aria-expanded="false">Not right?</button>
+        </div>
+        <div class="correct" data-correct hidden>
+          <div class="chips" role="group" aria-label="This page is">
+            <button class="chip" type="button" data-label="study" data-label-word>Study</button>
+            <button class="chip" type="button" data-label="neutral">Neutral</button>
+            <button class="chip" type="button" data-label="distraction">Distraction</button>
+          </div>
+          <div class="scope t-small">
+            <label><input type="radio" name="scope" value="page" checked /><span>Just this page</span></label>
+            <label><input type="radio" name="scope" value="site" /><span>All of <span data-page-domain></span></span></label>
+          </div>
+        </div>
+      </section>
 
       <!-- No session: start one -->
       <form class="view" data-view="idle" novalidate>

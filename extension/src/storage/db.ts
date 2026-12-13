@@ -29,3 +29,16 @@ export function openDb(name = DB_NAME): Promise<Db> {
     },
   });
 }
+
+/** Everything in the database, for export. */
+export async function exportDb(name?: string): Promise<{ visits: unknown[]; sessions: unknown[] }> {
+  const db = await openDb(name);
+  return { visits: await db.getAll('visits'), sessions: await db.getAll('sessions') };
+}
+
+/** Empties every store (the database itself stays, so open connections keep working). */
+export async function clearDb(name?: string): Promise<void> {
+  const db = await openDb(name);
+  const tx = db.transaction(['visits', 'sessions'], 'readwrite');
+  await Promise.all([tx.objectStore('visits').clear(), tx.objectStore('sessions').clear(), tx.done]);
+}

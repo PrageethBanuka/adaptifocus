@@ -3,6 +3,7 @@
 import { browser } from 'wxt/browser';
 import { z } from 'zod';
 import { Outcome, StartInput as StartInputSchema, type Session } from './core/session';
+import type { PageVerdict } from './background/page';
 import type { ParkedThought } from './storage/sessions';
 import type { Settings } from './storage/settings';
 
@@ -14,6 +15,8 @@ export const Request = z.discriminatedUnion('type', [
   z.object({ type: z.literal('park'), text: z.string().trim().min(1).max(140) }),
   z.object({ type: z.literal('unpark'), id: z.string() }),
   z.object({ type: z.literal('state') }),
+  /** State plus a verdict for the active tab. */
+  z.object({ type: z.literal('page.current') }),
 ]);
 export type Request = z.input<typeof Request>;
 
@@ -26,6 +29,8 @@ export interface State {
   now: number;
   /** Focus time today, finished sessions plus the running one. */
   todayFocusMs: number;
+  /** Only for page.current: the active tab, or null if it is not a web page. */
+  page?: PageVerdict | null;
 }
 
 export type Response = { ok: true; state: State } | { ok: false; error: string };
