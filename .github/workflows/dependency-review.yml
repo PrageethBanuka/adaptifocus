@@ -1,0 +1,41 @@
+# Blocks pull requests that add dependencies with known high or critical vulnerabilities,
+# or with licences outside the allow list below.
+# Docs: https://github.com/actions/dependency-review-action
+name: Dependency review
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          # Licence policy for an MIT-licensed project. The action has deprecated
+          # `deny-licenses`, so this is an allow list: anything not listed fails, which
+          # denies strong copyleft and source-available licences (GPL, AGPL, SSPL, BUSL,
+          # Elastic, Commons Clause, CC-BY-NC). Weak copyleft (MPL, LGPL) is allowed
+          # because it is used unmodified as a library. To accept one specific package,
+          # add its purl to `allow-dependencies-licenses` with a reason in the PR.
+          allow-licenses: >-
+            MIT, MIT-0, MIT-CMU, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD,
+            Zlib, BSL-1.0, Unlicense, CC0-1.0, CC-BY-4.0, BlueOak-1.0.0,
+            Python-2.0, PSF-2.0, HPND, Unicode-3.0, Unicode-DFS-2016,
+            MPL-2.0, LGPL-2.1-only, LGPL-2.1-or-later, LGPL-3.0-only, LGPL-3.0-or-later
