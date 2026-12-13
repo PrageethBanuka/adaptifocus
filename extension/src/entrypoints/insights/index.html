@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AdaptiFocus · Insights</title>
+    <link rel="stylesheet" href="../../ui/base.css" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="nav">
+      <div class="nav-inner">
+        <b class="brand">AdaptiFocus</b>
+        <nav class="tabs" aria-label="Insights">
+          <button class="tab" type="button" data-tab="week" aria-current="page">This week</button>
+          <button class="tab" type="button" data-tab="review">Review labels</button>
+        </nav>
+        <span class="t-small">Nothing leaves this device</span>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <!-- This week -->
+      <section data-panel="week" class="panel">
+        <div class="lead">
+          <span class="t-small" data-range></span>
+          <h1 class="t-display" data-headline></h1>
+        </div>
+
+        <div class="cards">
+          <article class="card stat">
+            <span class="t-label">Focus days</span>
+            <span class="stat-value" data-focus-days></span>
+            <span class="t-small">Days with at least one session.</span>
+          </article>
+          <article class="card stat">
+            <span class="t-label">Steps finished</span>
+            <span class="stat-value" data-steps></span>
+            <span class="t-small" data-steps-note></span>
+          </article>
+          <article class="card stat">
+            <span class="t-label">Breaks taken</span>
+            <span class="stat-value" data-breaks></span>
+            <span class="t-small">Breaks away from the screen restore attention best.</span>
+          </article>
+        </div>
+
+        <div class="grid-2">
+          <article class="card block">
+            <div class="block-head">
+              <h2 class="t-title">Focus time each day</h2>
+              <span class="legend t-small">
+                <span><i class="key key-chrome"></i>In Chrome</span>
+                <span><i class="key key-other"></i>In other apps</span>
+              </span>
+            </div>
+            <div class="bars" data-bars></div>
+          </article>
+
+          <article class="card block">
+            <h2 class="t-title" data-best></h2>
+            <div class="heat" data-heat></div>
+            <div class="heat-axis t-small"><span>8 am</span><span>noon</span><span>4 pm</span><span>8 pm</span><span>midnight</span></div>
+            <p class="t-small">From time on study pages during sessions.</p>
+          </article>
+        </div>
+
+        <article class="card block">
+          <h2 class="t-title">Recent sessions</h2>
+          <ul class="sessions" data-sessions></ul>
+          <p class="t-small empty" data-sessions-empty hidden>
+            No sessions yet. Click the toolbar icon, or type <kbd>f</kbd> and a space in the address bar.
+          </p>
+        </article>
+
+        <details class="card block details">
+          <summary class="t-label">Details: focus share and corrections</summary>
+          <div class="detail-grid">
+            <div><span class="stat-value" data-share></span><span class="t-small">of session browsing on study pages</span></div>
+            <div><span class="stat-value" data-corrections></span><span class="t-small">labels you corrected</span></div>
+          </div>
+        </details>
+      </section>
+
+      <!-- Review labels -->
+      <section data-panel="review" class="panel" hidden>
+        <div class="lead">
+          <h1 class="t-display">How did AdaptiFocus label your pages?</h1>
+          <p class="t-body muted">
+            The last 7 days, newest first. Change a label and that page keeps your choice from now on.
+          </p>
+        </div>
+        <div class="filters">
+          <label class="t-small"><input type="checkbox" data-only-sessions checked /> During sessions only</label>
+          <span class="t-small" data-review-count></span>
+        </div>
+        <ul class="visits card" data-visits></ul>
+        <p class="t-small empty" data-visits-empty hidden>
+          Nothing here yet. Pages appear once you’ve moved on from them.
+        </p>
+      </section>
+
+      <footer class="foot">
+        <span class="t-small">Stored only in this browser.</span>
+        <div class="row">
+          <button class="btn btn-compact" type="button" data-action="export">Export everything</button>
+          <button class="btn btn-compact btn-danger" type="button" data-action="delete">Delete everything…</button>
+        </div>
+      </footer>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

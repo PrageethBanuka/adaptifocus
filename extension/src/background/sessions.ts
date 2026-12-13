@@ -19,6 +19,7 @@ import {
 } from '../core/session';
 import { badgeFor, ringFor } from '../core/toolbar';
 import { setToolbarIcon } from './icon';
+import { currentPage } from './page';
 import type { Request, State } from '../messages';
 import {
   getActiveSession,
@@ -204,6 +205,8 @@ export async function handle(request: Request, now = Date.now()): Promise<State>
       break;
     case 'state':
       break;
+    case 'page.current':
+      return { ...(await state(now)), page: await currentPage(now) };
   }
   return state(now);
 }

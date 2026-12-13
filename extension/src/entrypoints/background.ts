@@ -6,21 +6,15 @@ import { browser, type Browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
 import { omnibox } from '../background/omnibox';
 import * as sessions from '../background/sessions';
-import { runCascade } from '../core/cascade';
-import { coordinate } from '../core/coordinator';
+import { classifyPage } from '../background/classify';
 import { PRIORS_VERSION } from '../core/priors';
-import { extractDomain } from '../core/py';
-import { isFocusing } from '../core/session';
 import { Request, type Response } from '../messages';
-import { getActiveSession } from '../storage/sessions';
 import { getSettings } from '../storage/settings';
 import { openVisitStore, type VisitStore } from '../storage/visits';
 import { localIsoTimestamp } from '../time';
 
 const OPEN_VISIT_KEY = 'openVisit';
 const MAX_VISIT_SECONDS = 30 * 60;
-const HISTORY_SIZE = 200;
-const RECENT_DOMAINS = 5;
 
 /** The visit in progress. Kept in storage.session so it survives worker eviction. */
 interface OpenVisit {
@@ -41,30 +35,7 @@ async function readOpenVisit(): Promise<OpenVisit | null> {
 async function recordVisit(store: VisitStore, open: OpenVisit, endedAtMs: number): Promise<void> {
   const elapsed = Math.round((endedAtMs - open.started_at_ms) / 1000);
   const durationSeconds = Math.min(MAX_VISIT_SECONDS, Math.max(0, elapsed));
-  const domain = extractDomain(open.url);
-  const history = await store.recent(HISTORY_SIZE);
-  const session = await getActiveSession();
-  const focusing = isFocusing(session);
-
-  const verdict = await runCascade({ title: open.title, domain });
-  const result = coordinate(
-    {
-      session_active: focusing,
-      study_topic: focusing ? (session.topic ?? session.next_step) : null,
-      current_url: open.url,
-      current_title: open.title,
-      current_domain: domain,
-      time_on_current_seconds: durationSeconds,
-      recent_domains: history.flatMap((v) => (v.domain ? [v.domain] : [])).slice(-RECENT_DOMAINS),
-      historical_events: history.map((v) => ({
-        domain: v.domain,
-        duration_seconds: v.duration_seconds,
-        timestamp: v.timestamp,
-        is_distraction: v.classification === 'distraction',
-      })),
-    },
-    verdict.title_score,
-  );
+  const { domain, result, verdict, rule, session } = await classifyPage(open, durationSeconds, store);
 
   await store.put({
     url: open.url,
@@ -79,6 +50,7 @@ async function recordVisit(store: VisitStore, open: OpenVisit, endedAtMs: number
     priors_version: PRIORS_VERSION,
     shadow_decision: result.decision,
     session_id: session?.id ?? null,
+    rule_id: rule?.id ?? null,
   });
 }
 
